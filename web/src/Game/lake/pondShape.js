@@ -3,6 +3,8 @@
 export const WATER_Y = -7.7;
 
 export const FLOOR_Y = -8;
+// Open water in the middle of the pond, as [x, z], for walking out to jump in
+export const POND_MIDDLE = [160, -96];
 // The character's feet sit below the surface when it's in the water, so it looks like it's wading
 const WADING_Y = WATER_Y - 0.9;
 

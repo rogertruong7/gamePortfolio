@@ -30,6 +30,7 @@ import { benches, labels } from "./Static.jsx";
 import { createSitState, startSitting, startStanding } from "./benches/sitting.js";
 import { seatAlong } from "./benches/benchSeats.js";
 import { startWalkingIn, startWalkingOut } from "./movement/doorWalk.js";
+import { FLOOR_Y, POND_MIDDLE } from "./lake/pondShape.js";
 import { EMOTES, createEmoteState, startEmote, stopEmote } from "./players/emotes.js";
 import { createJumpState, requestJump } from "./movement/jumping.js";
 import { isModalOpen } from "../Helpers/modal.js";
@@ -98,6 +99,8 @@ function MainGame({
   enteringScene,
   setEnteringScene,
   onEntered,
+  nextStop,
+  clearNextStop,
   look,
   netStateRef,
   roomPeers,
@@ -111,6 +114,11 @@ function MainGame({
   const floorRef = useRef();
   const sitRef = useRef(createSitState());
   const doorWalkRef = useRef(null);
+  // Picked at the end of About Me, for when the walk back out of it is over
+  const nextStopRef = useRef(nextStop);
+  nextStopRef.current = nextStop;
+  // The spot in the pond the character is walking to, to jump in and find Roger
+  const lakeTripRef = useRef(null);
   const lakeRef = useRef(createLakeState());
   const emoteRef = useRef(createEmoteState());
   const jumpRef = useRef(createJumpState());
@@ -274,6 +282,8 @@ function MainGame({
       resetLake(lakeRef.current);
       stopEmote(emoteRef.current);
       doorWalkRef.current = null;
+      lakeTripRef.current = null;
+      clearNextStop();
       setWalkingOut(false);
       setEnteringScene(null);
       resetCameraAngleRef.current = true;
@@ -296,9 +306,11 @@ function MainGame({
   }, [showHud]);
 
   useEffect(() => {
-    if (enteringScene !== null) {
-      doorWalkRef.current = startWalkingIn(enteringScene, characterRef.current.position);
-    }
+    if (enteringScene === null) return;
+    // Going straight on from another building has started this walk already
+    const walk = doorWalkRef.current;
+    if (walk && !walk.leaving && walk.scene === enteringScene) return;
+    doorWalkRef.current = startWalkingIn(enteringScene, characterRef.current.position);
   }, [enteringScene]);
 
   // It waits inside the building while the page is open, then walks back out
@@ -314,11 +326,44 @@ function MainGame({
     if (walk.leaving) {
       doorWalkRef.current = null;
       setWalkingOut(false);
+      const stop = nextStopRef.current;
+      if (stop !== null) {
+        clearNextStop();
+        goOnTo(stop);
+      }
     } else {
       walk.finished = true;
       onEntered(walk.scene);
     }
   }
+
+  // Straight from one building to the next, or over to the pond. The next walk starts in this
+  // same frame, so the enter popup never gets a frame to show in between.
+  function goOnTo(stop) {
+    if (stop === "lake") {
+      const target = new THREE.Vector3(POND_MIDDLE[0], FLOOR_Y, POND_MIDDLE[1]);
+      lakeTripRef.current = target;
+      setTargetPosition(target);
+      setClickMoving(true);
+      return;
+    }
+    doorWalkRef.current = startWalkingIn(stop, characterRef.current.position);
+    setEnteringScene(stop);
+  }
+
+  // Once it's waded out to the middle of the pond, it jumps in. Walking off anywhere else on the
+  // way calls the trip off.
+  useEffect(() => {
+    const trip = lakeTripRef.current;
+    if (!trip) return;
+    if (targetPosition !== trip) {
+      lakeTripRef.current = null;
+      return;
+    }
+    if (clickMoving) return;
+    lakeTripRef.current = null;
+    if (inWater && lakePhase === "none") jumpIntoLake();
+  }, [clickMoving, inWater, targetPosition, lakePhase]);
 
   // Everyone else in the lobby sees the flame too
   useEffect(() => {

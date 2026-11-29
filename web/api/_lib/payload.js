@@ -13,6 +13,7 @@ export const EVENT_TYPES = new Set([
   "open_item",
   "cv_download",
   "outbound_click",
+  "about_next",
 ]);
 
 export const MAX_BODY_BYTES = 64_000;

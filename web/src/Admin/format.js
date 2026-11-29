@@ -36,6 +36,9 @@ export const formatDay = (day) =>
     month: "short",
   });
 
+// Scenes by number, for where someone chose to go next from About Me
+const SCENE_LABELS = { 2: "Projects", 3: "Experiences", 4: "Skills" };
+
 export function describeEvent({ type, name, path }) {
   switch (type) {
     case "page_view":
@@ -52,6 +55,8 @@ export function describeEvent({ type, name, path }) {
       return "Downloaded your CV";
     case "outbound_click":
       return `Clicked ${name}`;
+    case "about_next":
+      return name === "lake" ? "Chose to find Roger in the lake" : `Chose ${SCENE_LABELS[name] ?? name} from About Me`;
     default:
       return type;
   }

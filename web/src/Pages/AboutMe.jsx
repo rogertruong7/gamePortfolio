@@ -5,15 +5,92 @@ import cat2 from "../assets/roomArt/aboutMeCat2.png";
 import arrowdown from "../assets/arrowdown.gif";
 import Typewriter from "typewriter-effect";
 import data from "./ShowcaseStatic.json";
+import { isActionKey } from "../Helpers/confirmKeys.js";
 const aboutMeScript = data.aboutMe.script;
 const LAST_LINE = aboutMeScript.length - 1;
 
-const AboutMe = ({ setCurrentScene }) => {
+// Where to go next, offered once the talking is done. The character walks out and over there.
+// A number is the scene of a building, and "lake" jumps into the pond to find Roger.
+const NEXT_STOPS = [
+  { label: "Go to Projects", stop: 2 },
+  { label: "Go to Experiences", stop: 3 },
+  { label: "Go to Skills", stop: 4 },
+  { label: "See Roger", stop: "lake" },
+];
+const COLUMNS = 2;
+
+// The choices sit in the dialogue box like a battle menu: arrows or WASD move the pointer, and
+// Enter, Space, Z or E picks. The mouse moves it too.
+const NextStops = ({ fontSize, onPick }) => {
+  const [selected, setSelected] = useState(0);
+  const selectedRef = useRef(0);
+  selectedRef.current = selected;
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.repeat) return;
+      const key = event.key.toLowerCase();
+      const moves = {
+        arrowleft: -1,
+        a: -1,
+        arrowright: 1,
+        d: 1,
+        arrowup: -COLUMNS,
+        w: -COLUMNS,
+        arrowdown: COLUMNS,
+        s: COLUMNS,
+      };
+      if (key in moves) {
+        event.preventDefault();
+        setSelected((current) => {
+          const next = current + moves[key];
+          return next >= 0 && next < NEXT_STOPS.length ? next : current;
+        });
+        return;
+      }
+      if (event.code === "Space" || event.key === "Enter" || isActionKey(event)) {
+        event.preventDefault();
+        onPick(NEXT_STOPS[selectedRef.current].stop);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onPick]);
+
+  return (
+    <>
+      <H1 fontSize={fontSize}>Where to next?</H1>
+      <Choices role="menu" aria-label="Where to next?">
+        {NEXT_STOPS.map(({ label, stop }, index) => (
+          <Choice
+            key={label}
+            type="button"
+            role="menuitem"
+            $fontSize={fontSize}
+            $selected={index === selected}
+            onMouseEnter={() => setSelected(index)}
+            onFocus={() => setSelected(index)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPick(stop);
+            }}
+          >
+            <Pointer aria-hidden="true" $shown={index === selected}>
+              ▶
+            </Pointer>
+            {label}
+          </Choice>
+        ))}
+      </Choices>
+    </>
+  );
+};
+
+const AboutMe = ({ setCurrentScene, onGoTo }) => {
   const twRef = useRef(null); // Reference to the Typewriter instance
   const [optionCount, setOptionCount] = useState(-1); // Tracks which script line we’re on
   const [isLoaded, setIsLoaded] = useState(false); // Indicates when second cat image has loaded
   const [canClick, setCanClick] = useState(false); // Whether user can advance text
-  const [endOfText, setEndOfText] = useState(false); // Whether we've reached the last line
   const [fontSize, setFontSize] = useState(3); // Dynamic font size in rem
   const [skipText, setSkipText] = useState(-1); // Used to instantly finish typing
 
@@ -28,15 +105,11 @@ const AboutMe = ({ setCurrentScene }) => {
   useEffect(() => {
     const finishImmediately = () => {
       const tw = twRef.current;
-      if (!tw) return;
+      if (!tw || optionCount > LAST_LINE) return;
       if (!canClick) {
         tw.stop();
         setCanClick(true);
         setSkipText(optionCount);
-
-        if (optionCount === LAST_LINE) {
-          setEndOfText(true);
-        }
       }
     };
 
@@ -57,8 +130,8 @@ const AboutMe = ({ setCurrentScene }) => {
 
   // Handle advancing text on click or keypress once typing is complete
   useEffect(() => {
-    const handleClick = (event) => {
-      if (canClick) {
+    const handleClick = () => {
+      if (canClick && optionCount <= LAST_LINE) {
         onNextText();
       }
     };
@@ -67,7 +140,11 @@ const AboutMe = ({ setCurrentScene }) => {
     selectionContainer.addEventListener("click", handleClick);
 
     const handleKeyDown = (event) => {
-      if (["Space", "Enter", "KeyZ", "KeyE"].includes(event.code) && canClick) {
+      if (
+        ["Space", "Enter", "KeyZ", "KeyE"].includes(event.code) &&
+        canClick &&
+        optionCount <= LAST_LINE
+      ) {
         onNextText();
       }
     };
@@ -78,7 +155,7 @@ const AboutMe = ({ setCurrentScene }) => {
       window.removeEventListener("keydown", handleKeyDown);
       selectionContainer.removeEventListener("click", handleClick);
     };
-  }, [canClick]);
+  }, [canClick, optionCount]);
 
   // Preload the second cat image, initialise first script line after a delay,
   // and adjust fontSize on window resize
@@ -122,16 +199,14 @@ const AboutMe = ({ setCurrentScene }) => {
           )
           .callFunction(() => {
             setCanClick(true);
-            if (index === LAST_LINE) {
-              setEndOfText(true);
-            }
           })
           .start();
       }}
     />
   );
 
-  // Clicking on past the last line keeps it showing
+  // Going on from the last line swaps the talking for where to go next
+  const choosing = optionCount > LAST_LINE;
   const shownLine = Math.min(optionCount, LAST_LINE);
 
   // Simple component for instantly-rendered text
@@ -147,19 +222,19 @@ const AboutMe = ({ setCurrentScene }) => {
           </ImageWrapper>
           <SelectionContainer id="selectionContainer">
             <TextContainer>
-              {optionCount >= 0 &&
+              {choosing ? (
+                <NextStops fontSize={fontSize} onPick={onGoTo} />
+              ) : (
+                optionCount >= 0 &&
                 (skipText >= shownLine ? (
                   <Text1 key={shownLine} fontSize={fontSize} text={aboutMeScript[shownLine]} />
                 ) : (
                   renderText(shownLine)
-                ))}
-              {optionCount < LAST_LINE && canClick && (
-                <img style={arrowStyle} src={arrowdown} />
+                ))
               )}
+              {!choosing && canClick && <img style={arrowStyle} src={arrowdown} />}
             </TextContainer>
-            {optionCount >= LAST_LINE && endOfText && (
-              <ExitButton onClick={() => setCurrentScene(0)}>Exit</ExitButton>
-            )}
+            {choosing && <ExitButton onClick={() => setCurrentScene(0)}>Exit</ExitButton>}
           </SelectionContainer>
         </GameContainer>
       </Container>
@@ -198,6 +273,51 @@ const ExitButton = styled.button`
     left: 20px;
     right: none;
   }
+`;
+
+// Two even columns, so every choice keeps its place whichever one is picked
+const Choices = styled.div`
+  display: grid;
+  grid-template-columns: repeat(${COLUMNS}, minmax(0, 1fr));
+  gap: 0.9em 2em;
+  max-width: 900px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6em;
+  }
+`;
+
+const Choice = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: "Determination Mono", "Pixelify Sans", serif;
+  font-size: ${({ $fontSize }) => $fontSize * 0.7}rem;
+  font-weight: bold;
+  line-height: 1.2;
+  color: ${({ $selected }) => ($selected ? "#ffe14d" : "white")};
+
+  &:focus-visible {
+    outline: 2px dashed white;
+    outline-offset: 4px;
+  }
+`;
+
+// Always there and only hidden, so showing it can't change a row's height or width. Its own
+// small size keeps a taller fallback font for the arrow from stretching the line.
+const Pointer = styled.span`
+  flex: none;
+  width: 1em;
+  font-size: 0.7em;
+  line-height: 1;
+  color: #ffe14d;
+  visibility: ${({ $shown }) => ($shown ? "visible" : "hidden")};
 `;
 
 const TextContainer = styled.div`

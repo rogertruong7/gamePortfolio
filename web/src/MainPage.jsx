@@ -66,6 +66,8 @@ const MainPage = () => {
   const [currentScene, setCurrentScene] = useState(0);
   // The scene the character is walking through a door to reach
   const [enteringScene, setEnteringScene] = useState(null);
+  // Where to walk on to after leaving a page, picked at the end of About Me: a scene, or "lake"
+  const [nextStop, setNextStop] = useState(null);
   const [enterPopupVisible, setEnterPopupVisible] = useState(false);
   const [twoOptionsButton, setTwoOptionsButton] = useState(false);
   const [projectButton, setProjectButton] = useState(false);
@@ -130,6 +132,13 @@ const MainPage = () => {
     setLook(clean);
     setShowWardrobe(false);
   };
+
+  const goFromAboutMe = useCallback((stop) => {
+    track("about_next", String(stop));
+    setNextStop(stop);
+    setCurrentScene(0);
+  }, []);
+  const clearNextStop = useCallback(() => setNextStop(null), []);
 
   const finishEntering = (scene) => {
     doorSound.play();
@@ -250,6 +259,8 @@ const MainPage = () => {
           enteringScene={enteringScene}
           setEnteringScene={setEnteringScene}
           onEntered={finishEntering}
+          nextStop={nextStop}
+          clearNextStop={clearNextStop}
           look={look}
           netStateRef={room.localState}
           roomPeers={room.peers}
@@ -273,7 +284,7 @@ const MainPage = () => {
         <BackButton setCurrentScene={setCurrentScene}></BackButton>
       )}
       {currentScene === 1 && (
-        <AboutMe setCurrentScene={setCurrentScene}></AboutMe>
+        <AboutMe setCurrentScene={setCurrentScene} onGoTo={goFromAboutMe}></AboutMe>
       )}
       {currentScene === 2 && <Projects></Projects>}
       {currentScene === 3 && (

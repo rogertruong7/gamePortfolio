@@ -24,6 +24,7 @@ import { body, ink, inkSoft } from "../../../UserInterface/Modal.jsx";
 import { readBestTime, saveBestTime } from "../../best.js";
 import { ArcadeCanvas, EndBar, KeyHint, RestartBar, TouchPad } from "../../arcadeParts.jsx";
 import { useHoldToRestart, usePauseWhenHidden, useTouchScreen } from "../../arcadeHooks.js";
+import { useDragControls } from "./useDragControls.js";
 
 const CELL = 24;
 const BOARD_WIDTH = WIDTH * CELL;
@@ -368,31 +369,26 @@ const BlockDrop = () => {
     if (key === "arrowdown" || key === "s") run.current.down = false;
   };
 
+  // On a touch screen the well itself is the controls (useDragControls.js), with buttons only for
+  // holding and pausing, which are easy to miss as gestures
+  const drag = useDragControls(
+    () => {
+      const width = canvasRef.current?.getBoundingClientRect().width ?? VIEW.width;
+      return (width / VIEW.width) * CELL;
+    },
+    {
+      shift: (dir) => act((game) => shift(game, dir)),
+      setDown: (on) => {
+        run.current.down = on;
+      },
+      drop: () => act((game) => hardDrop(game, Math.random)),
+      hold: () => act((game) => hold(game, Math.random)),
+      turn: () => act((game) => rotate(game, 1)),
+    },
+    phase === "playing"
+  );
+
   const buttons = [
-    {
-      label: "◀",
-      name: "Move left",
-      press: () => startSideways(-1),
-      release: () => stopSideways(-1),
-    },
-    {
-      label: "▶",
-      name: "Move right",
-      press: () => startSideways(1),
-      release: () => stopSideways(1),
-    },
-    { label: "⟳", name: "Turn", press: () => act((game) => rotate(game, 1)) },
-    {
-      label: "▼",
-      name: "Soft drop",
-      press: () => {
-        run.current.down = true;
-      },
-      release: () => {
-        run.current.down = false;
-      },
-    },
-    { label: "⤓", name: "Drop", press: () => act((game) => hardDrop(game, Math.random)) },
     { label: "Hold", name: "Hold", press: () => act((game) => hold(game, Math.random)) },
     { label: "❚❚", name: "Pause", press: pause },
   ];
@@ -402,15 +398,21 @@ const BlockDrop = () => {
       <ArcadeCanvas
         ref={canvasRef}
         tabIndex={0}
-        aria-label="Block Drop. Clear 40 lines as quickly as you can. Arrow keys move, up turns, space drops, C holds, P pauses, holding R starts again."
+        aria-label="Block Drop. Clear 40 lines as quickly as you can. Arrow keys move, up turns, space drops, C holds, P pauses, holding R starts again. On a touch screen, drag to move, tap to turn, flick down to drop and swipe up to hold."
         $ratio={VIEW.width / VIEW.height}
         $most={VIEW.width}
-        $room={touch ? 340 : 440}
+        $room={touch ? 300 : 440}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
+        onPointerDown={drag.onPointerDown}
+        onPointerMove={drag.onPointerMove}
+        onPointerUp={drag.onPointerUp}
+        onPointerCancel={drag.onPointerCancel}
+        onContextMenu={drag.onContextMenu}
         onBlur={() => {
           run.current.down = false;
           run.current.sideways = null;
+          drag.cancel();
           holdR.cancel();
         }}
       />
@@ -418,7 +420,10 @@ const BlockDrop = () => {
       {holdR.progress === 0 &&
         phase === "playing" &&
         (touch ? (
-          <TouchPad buttons={buttons} />
+          <>
+            <TouchPad buttons={buttons} />
+            <KeyHint>Drag to move · tap to turn · drag down to speed up · flick down to drop · swipe up to hold</KeyHint>
+          </>
         ) : (
           <KeyHint>
             ← → move · ↑ or X turns (Z the other way) · ↓ soft drop · Space drops · C holds · P

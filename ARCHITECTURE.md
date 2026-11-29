@@ -269,11 +269,12 @@ Any two people in the same lobby can play a game. It starts from the player list
   - Games where both play at once (Type Race, Word Hunt, Anagrams) time or score each player on their own screen and compare the numbers both have.
   - Aim-and-throw and physics games (Pool, Cup Toss, Mini Golf, Darts, Hoops, Archery) work out each shot on the shooter's screen. They send its inputs, to replay for the animation, and its result, which the other screen takes as final.
   - Shared randomness, like a letter grid or the wind, comes from a seed the inviter sends (`shared/random.js`).
+- **Small screens:** the game's `Modal` fills the screen on phones, and also on any screen under 520px tall, such as a phone on its side, where the title and buttons shrink to thin bars. There it sets `--game-height`, and boards cap their width with `fitBoard` (`shared/fitBoard.js`) so they fit without scrolling.
 - **Word lists:** Word Hunt and Anagrams load `public/words/` the first time one is played (`shared/dictionary.js`). `valid.txt` is the 3 to 8 letter words from ENABLE, a public domain list. `six.txt` is the everyday six letter words that Anagrams rounds are built on, with offensive ones removed.
 - **Adding a game:**
   1. Make `games/<name>/` with a screen taking `host, partnerName, match, again, sendMove, listenMoves, onAgain` and a pure rules module.
   2. Add it to `GAMES` in `protocol.js` and `SCREENS` in `BenchGames.jsx`.
-  3. Show `AgainBar` when it's over.
+  3. Show `AgainBar` when it's over, and size any board with `fitBoard` so it fits a short screen.
   4. Keep to one message per move: each sender gets 30 messages per 10 seconds.
 
 ## Arcade (`src/Arcade/`)
@@ -282,7 +283,7 @@ Three games to play alone: Block Drop (falling blocks, a race to clear 40 rows),
 
 - **Rules:** each game's `.js` module takes a game and gives back a new one, with the random numbers passed in, so `tests/arcade.test.js` can play them without a screen.
 - **Screens:** Block Drop and Fox Run draw on a canvas with `useCanvas` from the bench games, and run their rules from its draw loop, which stops while paused or over. Fox Run steps its rules at a fixed 120 a second. Doubles is plain HTML, so the tiles slide with CSS.
-- **Controls:** the keys go to the focused game, not the window, because the popup stops them reaching the town. Touch screens get held buttons instead of the key hint (`arcadeParts.jsx`). Putting the tab away pauses Block Drop and Fox Run. Holding R for 0.7 seconds starts any of them again (`useHoldToRestart` in `arcadeHooks.js`), with a bar filling up in place of the key hint.
+- **Controls:** the keys go to the focused game, not the window, because the popup stops them reaching the town. Touch screens get held buttons instead of the key hint (`arcadeParts.jsx`), except Block Drop, which is played by dragging on the well (`useDragControls.js`: drag to move, tap to turn, drag down to soft drop, flick down to drop, swipe up to hold), with buttons only for holding and pausing. Putting the tab away pauses Block Drop and Fox Run. Holding R for 0.7 seconds starts any of them again (`useHoldToRestart` in `arcadeHooks.js`), with a bar filling up in place of the key hint.
 - **Type:** text inside the games uses Zen Kaku Gothic New, like the project pages, as the pixel font is hard to read at these sizes. The popup's title and buttons keep the site's pixel font.
 - **Best scores:** `best.js` keeps one per game in local storage. Block Drop keeps its quickest time instead (`readBestTime` and `saveBestTime`), and only for a race it finished.
 - **Adding a game:** make `games/<name>/` with a screen and a pure rules module, and add it to `ARCADE_GAMES` and `SCREENS` in `Arcade.jsx`.

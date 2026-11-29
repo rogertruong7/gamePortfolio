@@ -5,6 +5,7 @@ import { crimson, focusBlue, ink, inkSoft, pixel } from "../../../UserInterface/
 import { loadWords } from "../../shared/dictionary.js";
 import { newSeed } from "../../shared/random.js";
 import { AgainBar, GameButton, Score, Status } from "../../shared/gameParts.jsx";
+import { fitBoard } from "../../shared/fitBoard.js";
 import {
   MIN_LETTERS,
   SIZE,
@@ -709,7 +710,7 @@ const Spelling = styled.p`
 
 const Frame = styled.div`
   box-sizing: border-box;
-  width: min(100%, 340px);
+  width: min(100%, 340px, ${fitBoard(140)});
   margin: 0 auto;
   padding: 6px;
   border-radius: 18px;

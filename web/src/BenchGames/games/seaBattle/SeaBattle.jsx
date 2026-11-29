@@ -24,6 +24,7 @@ import {
   turnShip,
 } from "./seaBattle.js";
 import { AgainBar, GameButton, Score, Status } from "../../shared/gameParts.jsx";
+import { fitBoard } from "../../shared/fitBoard.js";
 
 // Answers and the fleet shown at the end have to get there, or the other player is left waiting,
 // so any that don't go out are tried again this often until they do
@@ -411,7 +412,7 @@ const SeaBattle = ({ host, partnerName, match, again, sendMove, listenMoves, onA
           ref={placing}
           role="group"
           aria-label="Your fleet"
-          $size="min(100%, 340px)"
+          $size={`min(100%, 340px, ${fitBoard(170)})`}
           $drag={!current.myReady}
           onKeyDown={(event) => onGridKeyDown(event, placing)}
           onPointerUp={onPointerUp}
@@ -476,7 +477,7 @@ const SeaBattle = ({ host, partnerName, match, again, sendMove, listenMoves, onA
             ref={target}
             role="group"
             aria-label="Their waters"
-            $size="min(100%, 300px)"
+            $size={`min(100%, 300px, ${fitBoard(120)})`}
             onKeyDown={(event) => onGridKeyDown(event, target)}
           >
             {targetView.map((view, cell) => {
@@ -578,7 +579,8 @@ const Grid = styled.div`
   grid-template-columns: repeat(${SIZE}, 1fr);
   gap: ${({ $small }) => ($small ? "1px" : "2px")};
   width: ${({ $size }) => $size};
-  min-width: ${({ $small }) => ($small ? "160px" : "240px")};
+  /* On a short screen it gives up some of its least width so more of it fits on screen */
+  min-width: ${({ $small }) => ($small ? "160px" : `min(240px, max(180px, ${fitBoard(120)}))`)};
   padding: ${({ $small }) => ($small ? "4px" : "6px")};
   border-radius: 10px;
   background: #154a7a;

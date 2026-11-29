@@ -17,6 +17,7 @@ import {
 } from "./checkers.js";
 import { crimson, focusBlue } from "../../../UserInterface/Modal.jsx";
 import { AgainBar, Score, Status } from "../../shared/gameParts.jsx";
+import { fitBoard } from "../../shared/fitBoard.js";
 
 // The one who sent the invite plays crimson and the other cream
 const PIECES = [crimson, "#F3E7CC"];
@@ -206,7 +207,7 @@ const Note = styled.p`
 const Board = styled.div`
   display: grid;
   grid-template-columns: repeat(${SIZE}, 1fr);
-  width: min(100%, 440px);
+  width: min(100%, 440px, ${fitBoard(85)});
   margin: 0 auto;
   overflow: hidden;
   border-radius: 10px;

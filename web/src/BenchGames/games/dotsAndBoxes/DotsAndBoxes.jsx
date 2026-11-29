@@ -13,6 +13,7 @@ import {
 } from "./dots.js";
 import { crimson, focusBlue, ink } from "../../../UserInterface/Modal.jsx";
 import { AgainBar, Score, Status } from "../../shared/gameParts.jsx";
+import { fitBoard } from "../../shared/fitBoard.js";
 
 // The one who sent the invite draws in crimson, and the other in teal
 const COLOURS = [crimson, "#17877A"];
@@ -190,7 +191,7 @@ const Board = styled.div`
   grid-template-columns: repeat(${BOXES}, 16px 1fr) 16px;
   grid-template-rows: repeat(${BOXES}, 16px 1fr) 16px;
   aspect-ratio: 1;
-  width: min(100%, 420px);
+  width: min(100%, 420px, ${fitBoard(85)});
   margin: 0 auto;
   padding: 10px;
   border-radius: 14px;

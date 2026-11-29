@@ -13,6 +13,7 @@ import {
 } from "./gomoku.js";
 import { crimson, focusBlue, ink } from "../../../UserInterface/Modal.jsx";
 import { AgainBar, Status } from "../../shared/gameParts.jsx";
+import { fitBoard } from "../../shared/fitBoard.js";
 
 // The one who sent the invite plays the dark stones and the other the light ones
 const STONES = [ink, "#FBFAF5"];
@@ -140,7 +141,7 @@ const Note = styled.p`
 const Board = styled.div`
   display: grid;
   grid-template-columns: repeat(${SIZE}, 1fr);
-  width: min(100%, 500px);
+  width: min(100%, 500px, ${fitBoard(45)});
   margin: 0 auto;
   padding: 8px;
   border-radius: 12px;

@@ -12,6 +12,7 @@ import {
 } from "./connectFourBoard.js";
 import { crimson } from "../../../UserInterface/Modal.jsx";
 import { AgainBar, Status } from "../../shared/gameParts.jsx";
+import { fitBoard } from "../../shared/fitBoard.js";
 
 // The one who sent the invite plays in crimson, and the other in gold
 const discColour = (player) => (player === 0 ? crimson : "#E8B21F");
@@ -117,7 +118,7 @@ const Board = styled.div`
   display: grid;
   grid-template-columns: repeat(${COLUMNS}, 1fr);
   gap: 6px;
-  width: min(100%, 460px);
+  width: min(100%, 460px, ${fitBoard(45, 7 / 6)});
   margin: 0 auto;
   padding: 10px;
   border-radius: 14px;

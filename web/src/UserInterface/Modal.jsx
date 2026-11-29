@@ -93,6 +93,9 @@ const Modal = ({
 const MAX_HEIGHT = "calc(100dvh - 64px)";
 export const WIDE_FROM = 1060;
 export const PHONE = "(max-width: 520px)";
+// A phone on its side, or with its keyboard up: wide enough not to count as a phone, but too short
+// for a popup with a game in it to leave the game any room unless it fills the screen
+const SHORT = "(max-height: 520px)";
 
 const Shell = styled.dialog`
   position: fixed;
@@ -152,6 +155,16 @@ const Shell = styled.dialog`
         max-height: 100dvh;
       `}
   }
+
+  @media ${SHORT} {
+    ${({ $full }) =>
+      $full &&
+      `
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+      `}
+  }
 `;
 
 // The chrome frame measures this element and wraps around it.
@@ -177,6 +190,21 @@ const Card = styled.div`
         }
       `}
   }
+
+  @media ${SHORT} {
+    ${({ $full }) =>
+      $full &&
+      `
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+
+        & > img,
+        & > span {
+          display: none;
+        }
+      `}
+  }
 `;
 
 const Inner = styled.div`
@@ -190,6 +218,41 @@ const Inner = styled.div`
 
   @media ${PHONE} {
     border-radius: ${({ $full }) => ($full ? "0" : "20px")};
+  }
+
+  /* On a short screen the title and buttons shrink to thin bars, so the game gets the height */
+  @media ${SHORT} {
+    ${({ $full }) =>
+      $full &&
+      `
+        border-radius: 0;
+
+        & > header {
+          padding: 10px 18px;
+        }
+        & > header h2 {
+          font-size: 22px;
+        }
+        & > header p {
+          display: none;
+        }
+        & > div {
+          padding: 12px 18px;
+          /* About the height left for the game between the two bars. Boards size themselves
+             against it (fitBoard in BenchGames/shared/gameParts.jsx), so they don't run off the
+             bottom. */
+          --game-height: calc(100dvh - 115px);
+        }
+        & > footer {
+          padding: 8px 18px;
+        }
+        & > footer button {
+          width: auto;
+          min-width: 0;
+          padding: 6px 18px;
+          font-size: 15px;
+        }
+      `}
   }
 `;
 

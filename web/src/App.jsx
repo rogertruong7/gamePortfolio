@@ -3,7 +3,7 @@ import "./App.css";
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainPage from "./MainPage.jsx";
-import RouteTracker from "./Analytics/RouteTracker.jsx";
+import RouteWatch from "./Visits/RouteWatch.jsx";
 import DocumentPage from "./Pages/DocumentPage.jsx";
 import { allEntries } from "./Pages/catalog.js";
 import RedirectToHome from "./Helpers/Redirect.jsx";
@@ -20,7 +20,7 @@ const FullPage = ({ children }) => (
 const App = () => {
   return (
     <BrowserRouter>
-      <RouteTracker />
+      <RouteWatch />
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={<MainPage />} />

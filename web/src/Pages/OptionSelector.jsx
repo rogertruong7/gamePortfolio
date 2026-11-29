@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { track } from "../Analytics/tracker.js";
+import { track } from "../Visits/visitLog.js";
 import { isActionKey } from "../Helpers/confirmKeys.js";
 
 const PER_PAGE = 4;

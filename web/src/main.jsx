@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
-import { startTracking } from "./Analytics/tracker.js";
+import { startTracking } from "./Visits/visitLog.js";
 
 startTracking();
 

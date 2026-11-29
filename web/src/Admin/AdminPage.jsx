@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import styled from "styled-components";
-import { excludeThisBrowser } from "../Analytics/tracker.js";
+import { excludeThisBrowser } from "../Visits/visitLog.js";
 import { Breakdown, DailyChart } from "./Charts.jsx";
 import GuestLedger from "./GuestLedger.jsx";
 import HiddenGuests from "./HiddenGuests.jsx";

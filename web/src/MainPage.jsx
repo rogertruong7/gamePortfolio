@@ -21,7 +21,7 @@ import Wardrobe from "./UserInterface/Wardrobe.jsx";
 import WardrobeButton from "./UserInterface/WardrobeButton.jsx";
 import { AudioProvider, useAudio } from "./Audio/AudioContext.jsx";
 import { AudioManager } from "./Audio/AudioManager.jsx";
-import { track } from "./Analytics/tracker.js";
+import { track } from "./Visits/visitLog.js";
 import { readStore } from "./Helpers/storage.js";
 import { prefetchSansFight } from "./Helpers/prefetchSansFight.js";
 import { loadLook, sanitizeLook, saveLook } from "./Game/look/lookOptions.js";

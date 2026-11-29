@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { trackPageView } from "./tracker.js";
+import { trackPageView } from "./visitLog.js";
 
-const RouteTracker = () => {
+const RouteWatch = () => {
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -12,4 +12,4 @@ const RouteTracker = () => {
   return null;
 };
 
-export default RouteTracker;
+export default RouteWatch;

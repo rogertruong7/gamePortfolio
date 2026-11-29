@@ -16,6 +16,7 @@ import {
   newGame as newBlocks,
   rotate,
   shift,
+  SPRINT_LINES,
   spawn,
   tick,
 } from "../src/Arcade/games/blockDrop/blockDrop.js";
@@ -35,7 +36,7 @@ import {
   scoreOf,
   step,
 } from "../src/Arcade/games/foxRun/foxRun.js";
-import { readBest, saveBest } from "../src/Arcade/best.js";
+import { readBest, readBestTime, saveBest, saveBestTime } from "../src/Arcade/best.js";
 
 const always = (value) => () => value;
 
@@ -246,4 +247,38 @@ test("only a better score is kept", () => {
   assert.equal(saveBest("testgame", 80), true);
   assert.equal(readBest("testgame"), 80);
   assert.equal(readBest("nothing"), 0);
+});
+
+test("block drop ends once forty lines are cleared", () => {
+  const random = seededRandom(10);
+  const game = newBlocks(random);
+  const board = new Array(WIDTH * HEIGHT).fill(null);
+  for (let x = 0; x < WIDTH - 4; x += 1) board[(HEIGHT - 1) * WIDTH + x] = "O";
+  const piece = { ...spawn("I"), x: WIDTH - 4 };
+  const nearly = { ...game, board, piece, lines: SPRINT_LINES - 2 };
+  const short = hardDrop(nearly, random);
+  assert.equal(short.over, false);
+  const done = hardDrop({ ...nearly, lines: SPRINT_LINES - 1 }, random);
+  assert.equal(done.over, true);
+  assert.equal(done.won, true);
+  assert.equal(done.lines, SPRINT_LINES);
+});
+
+test("the block drop clock runs with the ticks", () => {
+  const random = seededRandom(11);
+  let game = newBlocks(random);
+  assert.equal(game.time, 0);
+  game = tick(game, 16, false, random);
+  game = tick(game, 20, false, random);
+  assert.equal(game.time, 36);
+});
+
+test("the best time keeps the quickest", () => {
+  assert.equal(readBestTime("testrace"), 0);
+  assert.equal(saveBestTime("testrace", 0), false);
+  assert.equal(saveBestTime("testrace", 90000), true);
+  assert.equal(saveBestTime("testrace", 95000), false);
+  assert.equal(readBestTime("testrace"), 90000);
+  assert.equal(saveBestTime("testrace", 60000), true);
+  assert.equal(readBestTime("testrace"), 60000);
 });

@@ -1,6 +1,7 @@
 // The rules of Block Drop, a falling-block puzzle: pieces of four squares fall into a well ten
-// wide and twenty deep, and a row that fills up clears. Every function takes a game and gives back
-// a new one, so the screen only has to keep the latest and draw it.
+// wide and twenty deep, and a row that fills up clears. A game is a race to clear forty rows.
+// Every function takes a game and gives back a new one, so the screen only has to keep the latest
+// and draw it.
 
 export const WIDTH = 10;
 export const HEIGHT = 20;
@@ -14,6 +15,8 @@ const LOCK_RESETS = 15;
 // A soft drop falls a row this often at most
 const SOFT_DROP_MS = 40;
 export const LINES_PER_LEVEL = 10;
+// Clearing this many rows finishes the game, and the time it took is what counts
+export const SPRINT_LINES = 40;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
 // Each piece's squares in a box size across, before turning
@@ -159,6 +162,8 @@ export function newGame(random) {
       lockMs: 0,
       lockResets: 0,
       over: false,
+      won: false,
+      time: 0,
       cleared: [],
     },
     random
@@ -222,6 +227,9 @@ function lock(game, random) {
   }
   const lines = game.lines + cleared.length;
   const score = game.score + LINE_POINTS[cleared.length] * game.level;
+  if (lines >= SPRINT_LINES) {
+    return { ...game, board: settled, lines, score, cleared, over: true, won: true };
+  }
   return bringIn(
     { ...game, board: settled, lines, level: levelOf(lines), score, canHold: true, cleared },
     random
@@ -271,10 +279,11 @@ export function hold(game, random) {
 }
 
 // Time passing: the piece falls, and locks once it's been resting long enough. soft says the
-// player is holding it down, which is quicker and a point a row.
+// player is holding it down, which is quicker and a point a row. The clock only runs here, so it
+// stops while the screen isn't ticking, as when paused.
 export function tick(game, ms, soft, random) {
   if (game.over) return game;
-  let next = { ...game, cleared: [] };
+  let next = { ...game, cleared: [], time: game.time + ms };
   const step = soft ? Math.min(SOFT_DROP_MS, fallMs(game.level)) : fallMs(game.level);
   if (!grounded(next)) {
     let fall = next.fall + ms;

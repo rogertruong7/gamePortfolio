@@ -8,7 +8,7 @@ import FoxRun from "./games/foxRun/FoxRun.jsx";
 // Games to play on your own, from the menu or a bench with nobody else on it. Each game is its
 // screen and a pure rules module in games/<name>/, and keeps its best score in best.js.
 const ARCADE_GAMES = [
-  { id: "blockdrop", name: "Block Drop", blurb: "Fit the falling blocks together and clear rows." },
+  { id: "blockdrop", name: "Block Drop", blurb: "Fit the falling blocks together. Clear 40 rows as fast as you can." },
   { id: "doubles", name: "Doubles", blurb: "Slide the tiles. Two the same join into one." },
   { id: "foxrun", name: "Fox Run", blurb: "Run through town. Jump the lanterns, duck the crows." },
 ];

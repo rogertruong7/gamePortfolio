@@ -3,6 +3,7 @@ import {
   HEIGHT,
   LOCK_MS,
   SHOWN_NEXT,
+  SPRINT_LINES,
   WIDTH,
   cellsOf,
   hardDrop,
@@ -16,14 +17,18 @@ import {
 } from "./blockDrop.js";
 import { useCanvas, useFocusOnStart } from "../../../BenchGames/shared/skillCanvas.js";
 import { body, ink, inkSoft } from "../../../UserInterface/Modal.jsx";
-import { readBest, saveBest } from "../../best.js";
+import { readBestTime, saveBestTime } from "../../best.js";
 import { ArcadeCanvas, EndBar, KeyHint, RestartBar, TouchPad } from "../../arcadeParts.jsx";
 import { useHoldToRestart, usePauseWhenHidden, useTouchScreen } from "../../arcadeHooks.js";
 
 const CELL = 24;
 const BOARD_WIDTH = WIDTH * CELL;
-const PANEL_X = BOARD_WIDTH + 14;
-const VIEW = { width: BOARD_WIDTH + 124, height: HEIGHT * CELL };
+// The held piece sits to the left of the well, and what's next and the clock to the right
+const HOLD_WIDTH = 84;
+const BOARD_X = HOLD_WIDTH;
+const HOLD_X = 8;
+const PANEL_X = BOARD_X + BOARD_WIDTH + 14;
+const VIEW = { width: BOARD_X + BOARD_WIDTH + 124, height: HEIGHT * CELL };
 const MINI = 14;
 // Holding left or right moves once, waits this long, then keeps going every REPEAT_MS
 const SHIFT_DELAY_MS = 170;
@@ -74,12 +79,21 @@ function drawMini(context, type, centreX, centreY, faded) {
   context.globalAlpha = 1;
 }
 
-function drawLabel(context, text, y) {
+// Milliseconds as minutes, seconds and hundredths, like 1:05.42
+function formatTime(ms) {
+  const hundredths = Math.floor(ms / 10);
+  const minutes = Math.floor(hundredths / 6000);
+  const seconds = Math.floor((hundredths % 6000) / 100);
+  const rest = hundredths % 100;
+  return `${minutes}:${String(seconds).padStart(2, "0")}.${String(rest).padStart(2, "0")}`;
+}
+
+function drawLabel(context, text, x, y) {
   context.fillStyle = inkSoft;
   context.font = `700 14px ${body}`;
   context.textAlign = "left";
   context.textBaseline = "top";
-  context.fillText(text, PANEL_X, y);
+  context.fillText(text, x, y);
 }
 
 function drawNumber(context, value, y) {
@@ -90,8 +104,14 @@ function drawNumber(context, value, y) {
   context.fillText(String(value), PANEL_X, y);
 }
 
-function drawGame(context, game, best) {
-  // The well
+function drawGame(context, game, bestTime) {
+  // The held piece, left of the well
+  drawLabel(context, "Hold", HOLD_X, 4);
+  if (game.hold) drawMini(context, game.hold, HOLD_WIDTH / 2, 46, !game.canHold);
+
+  // The well, drawn from its own corner
+  context.save();
+  context.translate(BOARD_X, 0);
   context.fillStyle = "#E6F0F6";
   context.fillRect(0, 0, BOARD_WIDTH, VIEW.height);
   context.strokeStyle = "rgba(20, 35, 90, 0.07)";
@@ -130,27 +150,26 @@ function drawGame(context, game, best) {
   context.strokeStyle = ink;
   context.lineWidth = 2;
   context.strokeRect(1, 1, BOARD_WIDTH - 2, VIEW.height - 2);
+  context.restore();
 
-  // The panel beside it
-  drawLabel(context, "Hold", 4);
-  if (game.hold) drawMini(context, game.hold, PANEL_X + 46, 46, !game.canHold);
-  drawLabel(context, "Next", 82);
+  // The panel right of the well
+  drawLabel(context, "Next", PANEL_X, 4);
   game.queue
     .slice(0, SHOWN_NEXT)
-    .forEach((type, i) => drawMini(context, type, PANEL_X + 46, 122 + i * 52, false));
-  drawLabel(context, "Score", 286);
-  drawNumber(context, game.score, 304);
-  drawLabel(context, "Lines", 336);
-  drawNumber(context, game.lines, 354);
-  drawLabel(context, "Level", 386);
+    .forEach((type, i) => drawMini(context, type, PANEL_X + 46, 44 + i * 52, false));
+  drawLabel(context, "Lines", PANEL_X, 236);
+  drawNumber(context, `${Math.min(game.lines, SPRINT_LINES)} / ${SPRINT_LINES}`, 254);
+  drawLabel(context, "Time", PANEL_X, 286);
+  drawNumber(context, formatTime(game.time), 304);
+  drawLabel(context, "Best", PANEL_X, 336);
+  drawNumber(context, bestTime ? formatTime(bestTime) : "–", 354);
+  drawLabel(context, "Level", PANEL_X, 386);
   drawNumber(context, game.level, 404);
-  drawLabel(context, "Best", 436);
-  drawNumber(context, Math.max(best, game.score), 454);
 }
 
 const BlockDrop = () => {
   const [phase, setPhase] = useState("playing");
-  const [best, setBest] = useState(() => readBest(BEST_KEY));
+  const [bestTime, setBestTime] = useState(() => readBestTime(BEST_KEY));
   const [newBest, setNewBest] = useState(false);
   const touch = useTouchScreen();
   const run = useRef(null);
@@ -159,8 +178,9 @@ const BlockDrop = () => {
   }
 
   const finish = useCallback((game) => {
-    setNewBest(saveBest(BEST_KEY, game.score));
-    setBest(readBest(BEST_KEY));
+    // Only a finished race has a time worth keeping
+    setNewBest(game.won && saveBestTime(BEST_KEY, game.time));
+    setBestTime(readBestTime(BEST_KEY));
     setPhase("over");
   }, []);
 
@@ -188,7 +208,7 @@ const BlockDrop = () => {
       r.game = tick(r.game, ms, r.down, Math.random);
       if (r.game.over) finish(r.game);
     }
-    drawGame(context, r.game, best);
+    drawGame(context, r.game, bestTime);
     return phase === "playing" && !r.game.over;
   };
   const { canvasRef } = useCanvas(VIEW.width, VIEW.height, draw);
@@ -301,9 +321,9 @@ const BlockDrop = () => {
       <ArcadeCanvas
         ref={canvasRef}
         tabIndex={0}
-        aria-label="Block Drop. Arrow keys move, up turns, space drops, C holds, P pauses, holding R starts again."
+        aria-label="Block Drop. Clear 40 lines as quickly as you can. Arrow keys move, up turns, space drops, C holds, P pauses, holding R starts again."
         $ratio={VIEW.width / VIEW.height}
-        $most={364}
+        $most={VIEW.width}
         $room={touch ? 340 : 440}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
@@ -327,7 +347,11 @@ const BlockDrop = () => {
       {phase === "paused" && <EndBar note="Paused." label="Carry on" onPress={resume} />}
       {phase === "over" && (
         <EndBar
-          note={`${newBest ? "A new best! " : ""}You cleared ${run.current.game.lines} lines.`}
+          note={
+            run.current.game.won
+              ? `${newBest ? "A new best! " : ""}${SPRINT_LINES} lines in ${formatTime(run.current.game.time)}.`
+              : `Topped out with ${run.current.game.lines} of ${SPRINT_LINES} lines.`
+          }
           onPress={restart}
         />
       )}

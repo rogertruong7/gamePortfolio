@@ -18,6 +18,22 @@ const NEXT_STOPS = [
   { label: "See Roger", stop: "lake" },
 ];
 const COLUMNS = 2;
+// Narrower than this, the choices stack in one column
+const ONE_COLUMN_QUERY = "(max-width: 600px)";
+
+// How many columns the choices are in right now, so the arrow keys move the way they look
+function useColumns() {
+  const [columns, setColumns] = useState(() =>
+    window.matchMedia(ONE_COLUMN_QUERY).matches ? 1 : COLUMNS
+  );
+  useEffect(() => {
+    const query = window.matchMedia(ONE_COLUMN_QUERY);
+    const onChange = () => setColumns(query.matches ? 1 : COLUMNS);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return columns;
+}
 
 // The choices sit in the dialogue box like a battle menu: arrows or WASD move the pointer, and
 // Enter, Space, Z or E picks. The mouse moves it too.
@@ -25,20 +41,23 @@ const NextStops = ({ fontSize, onPick }) => {
   const [selected, setSelected] = useState(0);
   const selectedRef = useRef(0);
   selectedRef.current = selected;
+  const columns = useColumns();
 
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.repeat) return;
       const key = event.key.toLowerCase();
+      // In one column, left and right do nothing, as there's nothing beside a choice
+      const sideways = columns > 1 ? 1 : 0;
       const moves = {
-        arrowleft: -1,
-        a: -1,
-        arrowright: 1,
-        d: 1,
-        arrowup: -COLUMNS,
-        w: -COLUMNS,
-        arrowdown: COLUMNS,
-        s: COLUMNS,
+        arrowleft: -sideways,
+        a: -sideways,
+        arrowright: sideways,
+        d: sideways,
+        arrowup: -columns,
+        w: -columns,
+        arrowdown: columns,
+        s: columns,
       };
       if (key in moves) {
         event.preventDefault();
@@ -55,7 +74,7 @@ const NextStops = ({ fontSize, onPick }) => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onPick]);
+  }, [onPick, columns]);
 
   return (
     <>
@@ -273,6 +292,12 @@ const ExitButton = styled.button`
     left: 20px;
     right: none;
   }
+
+  /* Under the choices on a phone, so it can't sit on top of them in a short box */
+  @media (max-width: 600px) {
+    position: static;
+    margin-top: 16px;
+  }
 `;
 
 // Two even columns, so every choice keeps its place whichever one is picked
@@ -282,7 +307,7 @@ const Choices = styled.div`
   gap: 0.9em 2em;
   max-width: 900px;
 
-  @media (max-width: 600px) {
+  @media ${ONE_COLUMN_QUERY} {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.6em;
   }
@@ -298,7 +323,7 @@ const Choice = styled.button`
   cursor: pointer;
   text-align: left;
   font-family: "Determination Mono", "Pixelify Sans", serif;
-  font-size: ${({ $fontSize }) => $fontSize * 0.7}rem;
+  font-size: max(1.1rem, ${({ $fontSize }) => $fontSize * 0.7}rem);
   font-weight: bold;
   line-height: 1.2;
   color: ${({ $selected }) => ($selected ? "#ffe14d" : "white")};
@@ -306,6 +331,15 @@ const Choice = styled.button`
   &:focus-visible {
     outline: 2px dashed white;
     outline-offset: 4px;
+  }
+
+  /* On a phone each choice is a full-width row, big enough to tap */
+  @media (max-width: 600px) {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 2px solid ${({ $selected }) => ($selected ? "#ffe14d" : "rgba(255, 255, 255, 0.45)")};
+    border-radius: 6px;
   }
 `;
 
@@ -384,6 +418,10 @@ const SelectionContainer = styled.div`
   @media (max-width: 1108px) {
     width: 100%;
     height: 50%;
+  }
+
+  @media (max-width: 600px) {
+    padding: 24px 20px;
   }
 `;
 

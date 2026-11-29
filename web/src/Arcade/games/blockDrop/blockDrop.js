@@ -165,6 +165,7 @@ export function newGame(random) {
       won: false,
       time: 0,
       cleared: [],
+      allClear: false,
     },
     random
   );
@@ -225,13 +226,24 @@ function lock(game, random) {
     const empty = new Array(cleared.length * WIDTH).fill(null);
     settled = [...empty, ...kept.flat()];
   }
+  // Rows cleared and nothing left in the well
+  const allClear = cleared.length > 0 && settled.every((square) => square === null);
   const lines = game.lines + cleared.length;
   const score = game.score + LINE_POINTS[cleared.length] * game.level;
   if (lines >= SPRINT_LINES) {
-    return { ...game, board: settled, lines, score, cleared, over: true, won: true };
+    return { ...game, board: settled, lines, score, cleared, allClear, over: true, won: true };
   }
   return bringIn(
-    { ...game, board: settled, lines, level: levelOf(lines), score, canHold: true, cleared },
+    {
+      ...game,
+      board: settled,
+      lines,
+      level: levelOf(lines),
+      score,
+      canHold: true,
+      cleared,
+      allClear,
+    },
     random
   );
 }

@@ -15,7 +15,11 @@ import {
   squaresOf,
   tick,
 } from "./blockDrop.js";
-import { useCanvas, useFocusOnStart } from "../../../BenchGames/shared/skillCanvas.js";
+import {
+  useCanvas,
+  useFocusOnStart,
+  useReducedMotion,
+} from "../../../BenchGames/shared/skillCanvas.js";
 import { body, ink, inkSoft } from "../../../UserInterface/Modal.jsx";
 import { readBestTime, saveBestTime } from "../../best.js";
 import { ArcadeCanvas, EndBar, KeyHint, RestartBar, TouchPad } from "../../arcadeParts.jsx";
@@ -34,8 +38,20 @@ const MINI = 14;
 const SHIFT_DELAY_MS = 170;
 const REPEAT_MS = 45;
 const BEST_KEY = "blockdrop";
+// How long the all clear shows over the well
+const ALL_CLEAR_MS = 1400;
+// A buzz for each line clear on phones that can, longer the more rows went, and a pattern for an
+// all clear
+const BUZZ_MS = [0, 25, 35, 45, 70];
+const ALL_CLEAR_BUZZ = [60, 50, 60, 50, 120];
 
-// Colours from the town: sky, lantern gold, blossom, moss, crimson, ink and wisteria
+function buzz(pattern) {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    navigator.vibrate(pattern);
+  }
+}
+
+// Colours from the town: sky, lantern gold, blossom, moss, crimson, ink and lantern orange
 const COLOURS = {
   I: "#5DB8E0",
   O: "#F2C14E",
@@ -43,7 +59,7 @@ const COLOURS = {
   S: "#7FB069",
   Z: "#C2334F",
   J: "#3A55A4",
-  L: "#9C7BC9",
+  L: "#EE7B30",
 };
 
 function drawSquare(context, x, y, size, colour) {
@@ -102,6 +118,36 @@ function drawNumber(context, value, y) {
   context.textAlign = "left";
   context.textBaseline = "top";
   context.fillText(String(value), PANEL_X, y);
+}
+
+// A glow over the well and words that rise and fade, t going from 0 to 1. With less motion
+// asked for, the words stay still.
+function drawAllClear(context, t, still) {
+  const fade = 1 - t;
+  context.save();
+  context.translate(BOARD_X, 0);
+  context.fillStyle = `rgba(242, 193, 78, ${0.35 * fade})`;
+  context.fillRect(0, 0, BOARD_WIDTH, VIEW.height);
+  if (!still) {
+    // A ring spreading out from the middle
+    context.strokeStyle = `rgba(242, 193, 78, ${fade})`;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(BOARD_WIDTH / 2, VIEW.height / 2, 20 + t * BOARD_WIDTH, 0, Math.PI * 2);
+    context.stroke();
+  }
+  const rise = still ? 0 : t * 40;
+  const grow = still ? 1 : 1 + 0.25 * Math.sin(Math.min(t * 4, 1) * Math.PI);
+  context.globalAlpha = Math.min(1, fade * 2);
+  context.font = `800 ${Math.round(30 * grow)}px ${body}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.lineWidth = 6;
+  context.strokeStyle = "#FFFFFF";
+  context.strokeText("All clear!", BOARD_WIDTH / 2, VIEW.height / 2 - rise);
+  context.fillStyle = ink;
+  context.fillText("All clear!", BOARD_WIDTH / 2, VIEW.height / 2 - rise);
+  context.restore();
 }
 
 function drawGame(context, game, bestTime) {
@@ -172,10 +218,16 @@ const BlockDrop = () => {
   const [bestTime, setBestTime] = useState(() => readBestTime(BEST_KEY));
   const [newBest, setNewBest] = useState(false);
   const touch = useTouchScreen();
+  const reduced = useReducedMotion();
   const run = useRef(null);
-  if (!run.current) {
-    run.current = { game: newGame(Math.random), last: null, down: false, sideways: null };
-  }
+  const fresh = () => ({
+    game: newGame(Math.random),
+    last: null,
+    down: false,
+    sideways: null,
+    allClearAt: null,
+  });
+  if (!run.current) run.current = fresh();
 
   const finish = useCallback((game) => {
     // Only a finished race has a time worth keeping
@@ -184,15 +236,34 @@ const BlockDrop = () => {
     setPhase("over");
   }, []);
 
-  // Each player action goes through here, so a piece that lands and ends it is caught at once
+  // Every new game state comes through here, so line clears buzz and a landing that ends it is
+  // caught at once
+  const advance = useCallback(
+    (next, now) => {
+      const r = run.current;
+      const before = r.game;
+      r.game = next;
+      const rows = next.lines - before.lines;
+      if (rows > 0) {
+        if (next.allClear) {
+          r.allClearAt = now;
+          buzz(ALL_CLEAR_BUZZ);
+        } else {
+          buzz(BUZZ_MS[Math.min(rows, BUZZ_MS.length - 1)]);
+        }
+      }
+      if (next.over && !before.over) finish(next);
+    },
+    [finish]
+  );
+
   const act = useCallback(
     (change) => {
       const r = run.current;
       if (r.game.over) return;
-      r.game = change(r.game);
-      if (r.game.over) finish(r.game);
+      advance(change(r.game), performance.now());
     },
-    [finish]
+    [advance]
   );
 
   const draw = (context, now) => {
@@ -205,11 +276,21 @@ const BlockDrop = () => {
         r.game = shift(r.game, side.dir);
         side.at = now + REPEAT_MS;
       }
-      r.game = tick(r.game, ms, r.down, Math.random);
-      if (r.game.over) finish(r.game);
+      advance(tick(r.game, ms, r.down, Math.random), now);
     }
     drawGame(context, r.game, bestTime);
-    return phase === "playing" && !r.game.over;
+    let showing = false;
+    if (r.allClearAt !== null) {
+      const t = (now - r.allClearAt) / ALL_CLEAR_MS;
+      if (t < 1) {
+        drawAllClear(context, Math.max(0, t), reduced);
+        showing = true;
+      } else {
+        r.allClearAt = null;
+      }
+    }
+    // Keeps drawing while it plays, and while an all clear is still showing after the last row
+    return (phase === "playing" && !r.game.over) || showing;
   };
   const { canvasRef } = useCanvas(VIEW.width, VIEW.height, draw);
   useFocusOnStart(canvasRef);
@@ -228,7 +309,7 @@ const BlockDrop = () => {
   };
 
   const restart = () => {
-    run.current = { game: newGame(Math.random), last: null, down: false, sideways: null };
+    run.current = fresh();
     setNewBest(false);
     resume();
   };

@@ -282,3 +282,15 @@ test("the best time keeps the quickest", () => {
   assert.equal(saveBestTime("testrace", 60000), true);
   assert.equal(readBestTime("testrace"), 60000);
 });
+
+test("emptying the well is an all clear", () => {
+  const random = seededRandom(12);
+  const game = newBlocks(random);
+  const board = new Array(WIDTH * HEIGHT).fill(null);
+  for (let x = 0; x < WIDTH - 4; x += 1) board[(HEIGHT - 1) * WIDTH + x] = "O";
+  const piece = { ...spawn("I"), x: WIDTH - 4 };
+  assert.equal(hardDrop({ ...game, board, piece }, random).allClear, true);
+  // The same clear with a square left over somewhere else isn't
+  board[(HEIGHT - 2) * WIDTH] = "O";
+  assert.equal(hardDrop({ ...game, board, piece }, random).allClear, false);
+});

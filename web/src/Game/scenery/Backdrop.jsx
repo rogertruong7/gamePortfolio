@@ -22,6 +22,19 @@ const SKY_GRADIENT = [
   [1, "#ffffff"],
 ];
 const SKY_TEXTURE_SIZE = 512;
+// A wisp of purple nebula over the middle of that band: soft clouds scattered along the
+// diagonal, thickest in the centre and thinning out towards the ends
+const NEBULA = {
+  clouds: 26,
+  // How far along the diagonal, either side of the middle, as a share of the texture
+  spread: 0.32,
+  // How far off the diagonal a cloud can drift
+  drift: 0.07,
+  minRadius: 0.05,
+  maxRadius: 0.16,
+  colours: ["155, 89, 214", "186, 104, 200", "112, 72, 196", "214, 140, 230"],
+  opacity: 0.32,
+};
 // Far-off things fade towards a blue between the light and dark ones
 const FOG_COLOUR = "#74b6e7";
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,9 +75,38 @@ function paintSky() {
   SKY_GRADIENT.forEach(([position, colour]) => gradient.addColorStop(position, colour));
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, SKY_TEXTURE_SIZE, SKY_TEXTURE_SIZE);
+  paintNebula(ctx, SKY_TEXTURE_SIZE);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+function paintNebula(ctx, size) {
+  const { clouds, spread, drift, minRadius, maxRadius, colours, opacity } = NEBULA;
+  const random = seededRandom(23);
+  // The diagonal runs from top left to bottom right, and across it the other way
+  const along = [Math.SQRT1_2, Math.SQRT1_2];
+  const across = [Math.SQRT1_2, -Math.SQRT1_2];
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (let i = 0; i < clouds; i++) {
+    // Two randoms averaged bunch the clouds towards the middle
+    const t = ((random() + random()) / 2 - 0.5) * 2 * spread;
+    const off = (random() - 0.5) * 2 * drift;
+    const x = size * (0.5 + t * along[0] + off * across[0]);
+    const y = size * (0.5 + t * along[1] + off * across[1]);
+    const radius = size * (minRadius + (maxRadius - minRadius) * random());
+    // Fainter the further from the middle it is
+    const strength = opacity * (1 - Math.abs(t) / (spread * 1.2)) * (0.5 + 0.5 * random());
+    const colour = colours[Math.floor(random() * colours.length)];
+    const cloud = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    cloud.addColorStop(0, `rgba(${colour}, ${strength})`);
+    cloud.addColorStop(0.55, `rgba(${colour}, ${strength * 0.45})`);
+    cloud.addColorStop(1, `rgba(${colour}, 0)`);
+    ctx.fillStyle = cloud;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  ctx.restore();
 }
 
 function paintChrome() {

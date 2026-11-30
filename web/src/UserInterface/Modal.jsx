@@ -34,6 +34,8 @@ const Modal = ({
   taglineOnPhones = true,
   // Fills the whole screen on phones, for a popup with a game in it that needs every bit of room
   fullscreenOnPhones = false,
+  // Keeps the two buttons side by side on phones, for short labels, rather than stacked
+  pairedOnPhones = false,
   footer,
   children,
 }) => {
@@ -70,7 +72,7 @@ const Modal = ({
           <Content>{children}</Content>
           <Foot>
             <FootNote>{footer}</FootNote>
-            <Actions>
+            <Actions $paired={pairedOnPhones}>
               {secondaryAction && (
                 <ActionButton type="button" onClick={secondaryAction.onClick}>
                   {secondaryAction.label}
@@ -338,9 +340,17 @@ const Actions = styled.div`
   margin-left: auto;
 
   @media ${PHONE} {
-    flex-direction: column;
+    flex-direction: ${({ $paired }) => ($paired ? "row" : "column")};
     width: 100%;
     gap: 12px;
+
+    ${({ $paired }) =>
+      $paired &&
+      `
+        & > button {
+          flex: 1 1 0;
+        }
+      `}
   }
 `;
 

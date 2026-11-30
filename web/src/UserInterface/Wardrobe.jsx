@@ -94,14 +94,11 @@ const Wardrobe = ({ look, onSave, onClose }) => {
       actionLabel="Save look"
       onClose={() => onSave(draft)}
       onCancel={onClose}
+      secondaryAction={{ label: "Cancel", onClick: onClose }}
       wide
       taglineOnPhones={false}
-      footer={
-        <FooterButton type="button" onClick={onClose}>
-          Cancel
-          <ChromeFrame spikes={false} />
-        </FooterButton>
-      }
+      fullscreenOnPhones
+      pairedOnPhones
     >
       <Layout>
         <PreviewColumn>
@@ -243,6 +240,10 @@ const Dice = () => (
   </svg>
 );
 
+// A phone on its side: too short to stack the character above the options, so they sit side by
+// side, as on a big screen
+const SIDEWAYS = "(max-height: 520px) and (min-width: 600px)";
+
 const Layout = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -252,6 +253,12 @@ const Layout = styled.div`
     grid-template-columns: 320px minmax(0, 1fr);
     gap: 30px;
     min-height: 470px;
+  }
+
+  @media ${SIDEWAYS} {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 18px;
+    min-height: 0;
   }
 `;
 
@@ -302,6 +309,24 @@ const PreviewColumn = styled.div`
       height: 140px;
     }
   }
+
+  /* Beside the options, it stays in view while they scroll, and takes the height there is.
+     --game-height is the room between the popup's title and buttons (Modal.jsx). */
+  @media ${SIDEWAYS} {
+    align-self: start;
+    position: sticky;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    gap: 8px;
+    background: none;
+    box-shadow: none;
+
+    & > :first-child {
+      height: calc(var(--game-height, 300px) - 50px);
+      min-height: 0;
+    }
+  }
 `;
 
 const PreviewLoading = styled.div`
@@ -332,10 +357,6 @@ const SmallButton = styled.button`
   /* Above 500, Pixelify closes up its "C". */
   font-weight: 500;
   cursor: pointer;
-`;
-
-const FooterButton = styled(SmallButton)`
-  padding: 11px 22px;
 `;
 
 const Options = styled.div`

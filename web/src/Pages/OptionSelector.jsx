@@ -3,9 +3,9 @@ import styled, { css, keyframes } from "styled-components";
 import { track } from "../Visits/visitLog.js";
 import { isActionKey } from "../Helpers/confirmKeys.js";
 
-const PER_PAGE = 4;
+const PER_PAGE = 2;
 const PER_SIDE = 2;
-// Below this the book closes to a single page, with up to four entries on it
+// Below this the book closes to a single page, with up to two entries on it
 const SINGLE_PAGE_QUERY = "(max-width: 650px)";
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // A turning page swings for TURN_MS, and the second page of a spread starts TURN_STAGGER_MS late
@@ -26,8 +26,8 @@ function blurb(entry) {
   return entry.tagline;
 }
 
-// As many entries as fit the book's height: up to four on one page, or up to two a side on a
-// spread. A short phone gets three, and a short, wide window gets one a side, rather than the last
+// As many entries as fit the book's height: up to two on one page, or up to two a side on a
+// spread. A very short screen gets one a page or one a side, rather than the last
 // spilling over the book's edge. Returns how many go on each page.
 function useEntriesThatFit(pagesRef, singlePage, spread) {
   const most = singlePage ? PER_PAGE : PER_SIDE;

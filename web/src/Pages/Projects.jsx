@@ -193,7 +193,7 @@ const SelectionContainer = styled.div`
   margin: 0;
   border: 10px solid white;
   background-color: black;
-  padding: clamp(14px, 3vw, 44px) clamp(14px, 4vw, 56px);
+  padding: clamp(14px, 3vw, 44px) clamp(14px, 4vw, 56px) clamp(8px, 1vw, 16px);
   position: relative;
 
   box-sizing: border-box;

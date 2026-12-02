@@ -215,7 +215,7 @@ const OptionSelector = ({ setPageToShow, entries, section, active }) => {
                   <SoulSlot aria-hidden="true">{selected && <Soul />}</SoulSlot>
                   <EntryText>
                     <TitleLine>
-                      <Title>{entry.title}</Title>
+                      <Title title={entry.title}>{entry.title}</Title>
                       <Leader aria-hidden="true" />
                       <Period>{entry.period}</Period>
                     </TitleLine>
@@ -344,7 +344,7 @@ const Entry = styled.button`
   align-items: flex-start;
   gap: clamp(6px, 1vw, 14px);
   width: 100%;
-  padding: 4px 0;
+  padding: 0;
   border: 0;
   background: none;
   color: white;
@@ -383,9 +383,13 @@ const TitleLine = styled.span`
   line-height: 1.25;
 `;
 
+// Every line of an entry is cut to a fixed length, so all entries stand the same height and the
+// number that fit a page doesn't change from one page to the next
 const Title = styled.span`
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 // The row of dots that leads from a title to its date, as in a book's contents
@@ -408,13 +412,16 @@ const Subtitle = styled.span`
   color: #9a9a9a;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
+// One line, so two entries a side fit the book on a 1080p screen
 const Blurb = styled.span`
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #cfcfcf;
   font-size: clamp(0.8rem, 0.65rem + 0.4vw, 1.05rem);
   line-height: 1.35;

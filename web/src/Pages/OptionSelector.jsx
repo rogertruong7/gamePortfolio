@@ -32,6 +32,10 @@ function blurb(entry) {
 function useEntriesThatFit(pagesRef, singlePage, spread) {
   const most = singlePage ? PER_PAGE : PER_SIDE;
   const [fit, setFit] = useState(most);
+  // The tallest entry seen at the book's current size, kept across page turns. Measuring only the
+  // entries on show would let a page with a tall entry drop the count, which re-pages onto short
+  // entries that raise it again, and back, until React gives up on the endless re-render.
+  const seen = useRef({ size: "", tallest: 0 });
   useLayoutEffect(() => {
     const pages = pagesRef.current;
     if (!pages) return;
@@ -43,7 +47,10 @@ function useEntriesThatFit(pagesRef, singlePage, spread) {
       const gap = parseFloat(style.rowGap) || 0;
       const room =
         pages.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const tallest = Math.max(...entries.map((entry) => entry.offsetHeight));
+      const size = `${pages.clientWidth}x${pages.clientHeight}x${most}`;
+      if (seen.current.size !== size) seen.current = { size, tallest: 0 };
+      const tallest = Math.max(seen.current.tallest, ...entries.map((entry) => entry.offsetHeight));
+      seen.current.tallest = tallest;
       const next = Math.max(1, Math.min(most, Math.floor((room + gap) / (tallest + gap))));
       setFit((current) => (current === next ? current : next));
     };

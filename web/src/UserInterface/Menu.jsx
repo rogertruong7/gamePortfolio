@@ -127,7 +127,7 @@ const HamburgerMenuButton = styled.button`
 const LINKS = [
   { label: "github", href: "https://github.com/rogertruong7", external: true },
   { label: "linkedin", href: "https://www.linkedin.com/in/roger-truong/", external: true },
-  { label: "download cv", href: RESUME_URL, download: RESUME_NAME },
+  { label: "download CV", href: RESUME_URL, download: RESUME_NAME },
 ];
 
 const Links = ({ onPick }) =>

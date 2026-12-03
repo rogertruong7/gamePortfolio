@@ -73,6 +73,18 @@
     <meta name="twitter:image" content="https://roger-was-here.com/og.png?v=2" />
   </head>
   <body>
+    <!-- Bends what's behind the glass buttons and prompts near their edges, like a lens. The map
+         that says how far is drawn and filled in by src/UserInterface/glass.js. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage class="glass-map" preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="liquid-glass-strong" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage class="glass-map" preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="52" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

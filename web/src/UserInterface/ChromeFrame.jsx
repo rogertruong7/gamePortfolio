@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { bakeChromeFrame } from "./chromeFrameBake.js";
+import { glassBackdrop, glassHoverBackdrop } from "./glass.js";
 
 const shimmer = keyframes`
   from {
@@ -17,7 +18,7 @@ export const chromeButton = css`
   isolation: isolate;
   border: none;
   border-radius: 20px;
-  color: #4a4f5c;
+  color: #363b47;
   background:
     linear-gradient(
         105deg,
@@ -28,18 +29,65 @@ export const chromeButton = css`
         rgba(190, 198, 212, 0) 72%
       )
       no-repeat,
-    linear-gradient(#fff, #eef1f6);
+    linear-gradient(rgba(255, 255, 255, 0.82), rgba(238, 241, 246, 0.68));
   background-size: 300% 100%, 100% 100%;
   background-position: 130% 0, 0 0;
+  ${glassBackdrop(3, 180)}
+  /* A bright rim along the top and a softer glow off the bottom, like light caught in glass */
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 12px 14px -12px rgba(255, 255, 255, 0.95),
+    inset 0 -10px 14px -10px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.12);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.7);
 
   &:hover {
     animation: ${shimmer} 2.4s ease-in-out infinite;
   }
 
+  /* Buttons (not the inputs and lists that share this look) lift under the pointer and press
+     down when clicked. translate adds to any transform a button is placed with. */
+  &:is(button) {
+    transition: translate 120ms ease, filter 120ms ease, color 120ms ease;
+  }
+
+  /* On hover the glass clears and bends the scene more, a glare sweeps across it, and a bright
+     spot follows the pointer (glass.js keeps --glass-x and --glass-y on the hovered button) */
+  &:is(button):not(:disabled):hover {
+    translate: 0 -2px;
+    color: #232836;
+    background-image:
+      linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0) 32%,
+        rgba(255, 255, 255, 0.85) 46%,
+        #fff 50%,
+        rgba(255, 255, 255, 0.85) 54%,
+        rgba(255, 255, 255, 0) 68%
+      ),
+      radial-gradient(
+        circle 70px at var(--glass-x, 50%) var(--glass-y, 0%),
+        rgba(255, 255, 255, 0.95),
+        rgba(255, 255, 255, 0.6) 55%,
+        rgba(240, 244, 250, 0.42)
+      );
+    animation-duration: 1.4s;
+    ${glassHoverBackdrop(1, 230)}
+  }
+
+  &:is(button):not(:disabled):active {
+    translate: 0 1px;
+    filter: brightness(0.93);
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    &:is(button):not(:disabled):hover,
+    &:is(button):not(:disabled):active {
+      translate: none;
+    }
+
     &:hover {
       animation: none;
-      background: linear-gradient(#e4e8ef, #d3d8e2);
     }
   }
 
@@ -96,7 +144,8 @@ const ChromeFrame = ({ spikes = true, radius, spikeScale }) => {
     };
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(button);
+    // The border box, which is what's measured: padding changes don't resize the content box
+    observer.observe(button, { box: "border-box" });
     return () => observer.disconnect();
   }, [spikes, radius, spikeScale]);
 

@@ -59,6 +59,45 @@ export const MouseIcon = () => (
   </svg>
 );
 
+// A pixel finger tapping, for phones. Taps and the camera aren't buttons on screen, so they're
+// shown as plain icons rather than in a button frame.
+const TapIcon = () => (
+  <svg viewBox="0 0 12 14" width="26" height="30" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill={crimson} d="M1 2h2v1H1zM9 2h2v1H9zM2 0h1v1H2zM9 0h1v1H9z" />
+    <path fill={ink} d="M5 2h2v7H5zM7 6h2v3H7zM9 7h2v3H9zM3 8h2v2H3zM3 9h8v4H3zM4 13h6v1H4z" />
+    <path fill="#fff" d="M5 3h1v1H5z" />
+  </svg>
+);
+
+const CameraIcon = () => (
+  <svg viewBox="0 0 14 10" width="34" height="24" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill={ink} d="M4 0h6v2h4v8H0V2h4z" />
+    <path fill="#fff" d="M5 3h4v1h1v4H9v1H5V8H4V4h1z" />
+    <path fill={ink} d="M6 5h2v2H6z" />
+    <path fill={crimson} d="M11 3h2v1h-2z" />
+  </svg>
+);
+
+const IconOnly = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+`;
+
+export const Tap = () => (
+  <IconOnly role="img" aria-label="Tap">
+    <TapIcon />
+  </IconOnly>
+);
+
+export const Camera = () => (
+  <IconOnly role="img" aria-label="Camera">
+    <CameraIcon />
+  </IconOnly>
+);
+
 export const WalkKeys = () => (
   <Clusters>
     <Cluster role="img" aria-label="W, A, S, D keys">
@@ -102,10 +141,10 @@ export const EssentialControls = () => {
   if (touchOnly) {
     return (
       <List>
-        <Row input={<Chip round>tap</Chip>} title="Walk">
+        <Row input={<Tap />} title="Walk">
           Tap where you want to go.
         </Row>
-        <Row input={<Chip round>camera</Chip>} title="Camera">
+        <Row input={<Camera />} title="Camera">
           It follows you as you walk.
         </Row>
       </List>

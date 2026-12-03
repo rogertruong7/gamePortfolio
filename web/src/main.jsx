@@ -2,8 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import { startTracking } from "./Visits/visitLog.js";
+import { setupGlass } from "./UserInterface/glass.js";
 
 startTracking();
+setupGlass();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

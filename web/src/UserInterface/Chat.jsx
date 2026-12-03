@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import styled, { css } from "styled-components";
 import ChromeFrame, { chromeButton } from "./ChromeFrame.jsx";
 import { NARROW_HUD } from "./hudCorner.js";
+import { glassPanel, glassPanelHost } from "./glass.js";
 import { ChatIcon } from "./HudIcons.jsx";
 import { isModalOpen } from "../Helpers/modal.js";
 import { MAX_CHAT_LENGTH, MAX_NAME_LENGTH } from "../Multiplayer/chat.js";
@@ -19,7 +20,7 @@ const Panel = styled.div`
   width: clamp(200px, calc(50vw - 200px), 320px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   font-family: "Pixelify Sans", serif;
 
   @media ${NARROW_HUD} {
@@ -34,11 +35,11 @@ const Panel = styled.div`
 const Log = styled.ul`
   list-style: none;
   margin: 0;
-  padding: 8px 12px;
+  padding: 12px 16px;
   max-height: 180px;
   overflow-y: auto;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
+  ${glassPanel}
   color: white;
   font-size: 14px;
   line-height: 1.35;
@@ -95,7 +96,7 @@ const Hint = styled.li`
 
 const Form = styled.form`
   display: flex;
-  gap: 6px;
+  gap: 10px;
 `;
 
 const Input = styled.input`
@@ -103,7 +104,7 @@ const Input = styled.input`
   flex: 1;
   min-width: 0;
   border-radius: 14px;
-  padding: 9px 12px;
+  padding: 11px 14px;
   font-size: 14px;
   color: #2c3140;
   outline: none;
@@ -147,10 +148,11 @@ const CloseButton = styled.button`
 const NameBar = styled.form`
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
+  position: relative;
+  ${glassPanelHost}
   color: white;
   font-size: 13px;
   white-space: nowrap;
@@ -176,10 +178,12 @@ const SmallButton = styled.button`
   ${chromeButton}
   position: relative;
   flex: none;
-  padding: 4px 10px;
+  padding: 6px 14px;
   border-radius: 12px;
   font-size: 12px;
   font-weight: bold;
+  /* Small text over the dark name bar needs more contrast than the default grey */
+  color: #1f2330;
   cursor: pointer;
 `;
 

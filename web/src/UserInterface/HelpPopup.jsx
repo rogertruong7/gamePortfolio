@@ -3,8 +3,10 @@ import styled from "styled-components";
 import { ROOM_SIZE } from "../Multiplayer/room.js";
 import { ChatIcon, PeopleIcon, ShirtIcon } from "./HudIcons.jsx";
 import {
+  Camera,
   Chip,
   Key,
+  Tap,
   List,
   MouseIcon,
   Row,
@@ -21,10 +23,10 @@ const ControlsTab = ({ touchOnly }) => (
       <SectionTitle>Getting around</SectionTitle>
       {touchOnly ? (
         <List>
-          <Row input={<Chip round>tap</Chip>} title="Walk">
+          <Row input={<Tap />} title="Walk">
             Tap the ground where you want to go.
           </Row>
-          <Row input={<Chip round>camera</Chip>} title="Camera">
+          <Row input={<Camera />} title="Camera">
             It follows you as you walk, and swings back to the front when you stop.
           </Row>
           <Row input={<Chip>buttons</Chip>} title="Go in, sit down, jump in">

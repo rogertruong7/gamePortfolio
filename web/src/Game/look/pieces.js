@@ -277,18 +277,14 @@ function lashPieces(look, materials) {
   );
 }
 
-// A flared skirt around the hips. Pleats ripple its hem.
-function skirtGeometry(pleats) {
+// A flared skirt around the hips
+function skirtGeometry() {
   const geometry = new THREE.CylinderGeometry(1.62, 2.45, 2.05, 48, 4, true);
   const position = geometry.attributes.position;
   const point = new THREE.Vector3();
   for (let i = 0; i < position.count; i += 1) {
     point.fromBufferAttribute(position, i);
-    const down = THREE.MathUtils.clamp((1.025 - point.y) / 2.05, 0, 1);
-    const angle = Math.atan2(point.z, point.x);
-    const ripple = pleats ? 1 + Math.abs(Math.sin(angle * 9)) * 0.09 * down : 1;
-    point.x *= ripple;
-    point.z *= ripple * 0.78;
+    point.z *= 0.78;
     position.setXYZ(i, point.x, point.y, point.z);
   }
   geometry.translate(0, 0.05, 0.02);
@@ -298,10 +294,7 @@ function skirtGeometry(pleats) {
 
 function outfitPieces(look, materials) {
   if (look.outfit === "dress") {
-    return [piece("hips", mesh(shape("skirt", () => skirtGeometry(false)), materials.main))];
-  }
-  if (look.outfit === "sailor") {
-    return [piece("hips", mesh(shape("pleatedSkirt", () => skirtGeometry(true)), materials.main))];
+    return [piece("hips", mesh(shape("skirt", skirtGeometry), materials.main))];
   }
   return [];
 }

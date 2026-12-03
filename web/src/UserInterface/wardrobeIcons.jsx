@@ -99,15 +99,6 @@ export const OutfitIcon = ({ outfit, main, second }) => {
           <path d="M23 10 H25 L26 17 L24 20 L22 17 Z" fill={second} {...STROKE} />
         </Icon>
       );
-    case "sailor":
-      return (
-        <Icon>
-          <path d="M15 31 L33 31 L38 43 L10 43 Z" fill={main} {...STROKE} />
-          <path d={LONG_SLEEVES} fill={WHITE} {...STROKE} />
-          <path d="M16 8.5 L24 19 L32 8.5 L36 12 L24 23 L12 12 Z" fill={main} {...STROKE} />
-          <path d="M21 20 L24 23 L27 20 L27 25 L24 23 L21 25 Z" fill={second} {...STROKE} />
-        </Icon>
-      );
     case "yukata":
       return (
         <Icon>

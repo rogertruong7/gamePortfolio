@@ -24,8 +24,7 @@ export const OUTFIT_NUMBERS = {
   dress: 3,
   overalls: 4,
   suit: 5,
-  sailor: 6,
-  yukata: 7,
+  yukata: 6,
 };
 
 // How much nearer to the camera the left arm counts as being during an emote that puts it over the
@@ -117,7 +116,6 @@ vec3 goldHair(vec3 colour) {
 // the arm it is.
 const float SHOE_TOP = -1.98;
 const float SOLE_TOP = -2.17;
-const float KNEE = -1.38;
 const float SHORTS_HEM = -0.85;
 const float WAIST = 0.95;
 const float NECK = 2.95;
@@ -191,17 +189,6 @@ vec3 dressBody(vec3 painted) {
       if (opening) colour = across < 0.11 ? uSecond : white;
     }
     if (shoe) colour = darkShoe;
-  } else if (uOutfit < 6.5) {
-    // Sailor uniform: white top with a big collar, and a pleated skirt as its own piece
-    if (arm) colour = across < WRIST - 0.16 ? white : (across < WRIST ? uMain : skin);
-    else if (leg) colour = y < KNEE - 0.1 ? white : skin;
-    else {
-      colour = white;
-      bool collar = !front ? y > 2.25 : (y > 1.7 && across > (y - 1.7) * 0.55);
-      if (collar) colour = band(y, 2.25, 2.35) > 0.5 && !front ? white : uMain;
-      if (front && across < 0.32 && band(y, 1.55, 1.85) > 0.5) colour = uSecond;
-    }
-    if (shoe) colour = vec3(0.12, 0.06, 0.04);
   } else {
     // Yukata, with a pattern of dots, an obi and the robe folded over at the front
     float dots = step(0.86, sin(vRest.x * 11.0 + vRest.z * 7.0) * sin(vRest.y * 11.0));

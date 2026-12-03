@@ -18,7 +18,7 @@ test("anything that isn't a look comes back as the default character", () => {
 });
 
 test("a valid look comes through unchanged", () => {
-  const look = { ...DEFAULT_LOOK, hair: "twintails", outfit: "sailor", main: "#c8323c" };
+  const look = { ...DEFAULT_LOOK, hair: "twintails", outfit: "yukata", main: "#c8323c" };
   assert.deepEqual(sanitizeLook(look), look);
 });
 

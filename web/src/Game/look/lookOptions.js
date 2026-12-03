@@ -62,7 +62,6 @@ export const OUTFITS = [
   { id: "dress", label: "Dress", colours: true },
   { id: "overalls", label: "Overalls", colours: true },
   { id: "suit", label: "Suit", colours: true },
-  { id: "sailor", label: "Sailor", colours: true },
   { id: "yukata", label: "Yukata", colours: true },
 ];
 

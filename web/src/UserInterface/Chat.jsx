@@ -229,6 +229,7 @@ function placeholderFor(status) {
   if (status === "online") return "Say something…";
   if (status === "full") return "Chat opens once you get a place";
   if (status === "offline") return "Chat is offline";
+  if (status === "idle") return "You left while idle. Move to rejoin";
   return "Joining…";
 }
 

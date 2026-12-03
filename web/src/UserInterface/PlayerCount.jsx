@@ -161,6 +161,13 @@ function describe({ status, count, lobby, code }) {
   if (status === "offline") {
     return { colour: DOWN, text: "offline", title: "Couldn't reach the other visitors" };
   }
+  if (status === "idle") {
+    return {
+      colour: WAITING,
+      text: "away",
+      title: "You were idle for a while, so you left the town. Move or click to join again.",
+    };
+  }
   return { colour: DOWN, text: "joining…", title: "Joining the town" };
 }
 

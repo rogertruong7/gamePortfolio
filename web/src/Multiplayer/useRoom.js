@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { joinRoom } from "./room.js";
+import { watchIdle } from "./idle.js";
+
+// Someone who hasn't touched anything for this long leaves the town, so their place goes to
+// someone who's there. They join again as soon as they move, click or press a key.
+export const IDLE_MS = 10 * 60 * 1000;
+const NO_PEERS = [];
 
 // Joins a lobby of the town once enabled and stays until the page goes. localState is where the character
 // writes its own position for the room to send, and roomRef.current.peers is where everyone
@@ -21,6 +27,17 @@ export function useRoom(look, name, enabled, code = null) {
   });
   // The room leaves on pagehide, so a page brought back from the back/forward cache joins again
   const [visit, setVisit] = useState(0);
+  const [idle, setIdle] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    return watchIdle({
+      target: window,
+      timeoutMs: IDLE_MS,
+      onIdle: () => setIdle(true),
+      onActive: () => setIdle(false),
+    });
+  }, [enabled]);
 
   useEffect(() => {
     const onPageShow = (event) => {
@@ -31,7 +48,7 @@ export function useRoom(look, name, enabled, code = null) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || idle) return undefined;
     const handle = joinRoom({
       look: lookRef.current,
       name: nameRef.current,
@@ -44,7 +61,7 @@ export function useRoom(look, name, enabled, code = null) {
       handle.leave();
       roomRef.current = null;
     };
-  }, [enabled, visit, code]);
+  }, [enabled, idle, visit, code]);
 
   useEffect(() => {
     lookRef.current = look;
@@ -58,5 +75,8 @@ export function useRoom(look, name, enabled, code = null) {
 
   const say = useCallback((text) => roomRef.current?.say(text) ?? false, []);
 
-  return { ...room, say, localState, roomRef };
+  // While idle the room has been left, so nobody else is shown as here
+  const shown = idle ? { ...room, status: "idle", count: 0, peers: NO_PEERS } : room;
+
+  return { ...shown, say, localState, roomRef };
 }

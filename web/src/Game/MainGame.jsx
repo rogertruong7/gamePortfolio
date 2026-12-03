@@ -25,6 +25,8 @@ import SansFight from "../UserInterface/SansFight.jsx";
 import { useAudio } from "../Audio/AudioContext.jsx";
 import ReflectionDialog from "../UserInterface/ReflectionDialog.jsx";
 import EmoteButton from "../UserInterface/EmoteButton.jsx";
+import ViewButton from "../UserInterface/ViewButton.jsx";
+import FirstPersonHud from "../UserInterface/FirstPersonHud.jsx";import { createGaze } from "./movement/angles.js";
 import BenchGames from "../BenchGames/BenchGames.jsx";
 import { benches, labels } from "./Static.jsx";
 import { createSitState, startSitting, startStanding } from "./benches/sitting.js";
@@ -124,6 +126,71 @@ function MainGame({
   const jumpRef = useRef(createJumpState());
   const resetCameraAngleRef = useRef(false);
   const [walkingOut, setWalkingOut] = useState(false);
+  // Looking out through the character's eyes rather than at it (MainCamera.jsx). The mouse is
+  // locked to the game meanwhile, so moving it turns the view, and Esc leaves. Where the browser
+  // won't lock it, the view still follows the mouse as it moves.
+  const [firstPerson, setFirstPerson] = useState(false);
+  const gazeRef = useRef(createGaze());
+  const leaveFirstPerson = useCallback(() => {
+    setFirstPerson(false);
+    gazeRef.current.paused = false;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }, []);
+  const toggleFirstPerson = useCallback(() => {
+    if (firstPerson) {
+      leaveFirstPerson();
+      return;
+    }
+    setFirstPerson(true);
+    gazeRef.current.paused = false;
+    Promise.resolve(document.getElementById("gameCanvas").requestPointerLock()).catch(() => {});
+  }, [firstPerson, leaveFirstPerson]);
+
+  useEffect(() => {
+    if (!firstPerson) return undefined;
+    const canvas = document.getElementById("gameCanvas");
+    let locked = false;
+    // Esc lets go of a locked mouse without the page hearing the key, so losing the lock is what
+    // says to leave. Freeing it to pick an emote doesn't count.
+    const onLockChange = () => {
+      if (document.pointerLockElement) locked = true;
+      else if (locked && !gazeRef.current.paused) setFirstPerson(false);
+    };
+    // With the emote wheel open, Esc just closes the wheel
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && !gazeRef.current.paused) leaveFirstPerson();
+    };
+    // A click on the town takes the mouse back if it's been freed
+    const onMouseDown = () => {
+      if (!document.pointerLockElement && !gazeRef.current.paused) {
+        Promise.resolve(canvas.requestPointerLock()).catch(() => {});
+      }
+    };
+    document.addEventListener("pointerlockchange", onLockChange);
+    window.addEventListener("keydown", onKeyDown);
+    canvas.addEventListener("mousedown", onMouseDown);
+    return () => {
+      document.removeEventListener("pointerlockchange", onLockChange);
+      window.removeEventListener("keydown", onKeyDown);
+      canvas.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [firstPerson, leaveFirstPerson]);
+
+  // In first person, opening the emote wheel frees the mouse to pick from it and stops it turning
+  // the view. Closing it takes the mouse back, which works after a click on an emote; after Esc,
+  // a click on the town does it.
+  const onEmoteWheel = useCallback(
+    (open) => {
+      if (!firstPerson) return;
+      gazeRef.current.paused = open;
+      if (open) {
+        if (document.pointerLockElement) document.exitPointerLock();
+        return;
+      }
+      Promise.resolve(document.getElementById("gameCanvas").requestPointerLock()).catch(() => {});
+    },
+    [firstPerson]
+  );
 
   const [sitPhase, setSitPhase] = useState("none");
   const [nearBench, setNearBench] = useState(null);
@@ -134,6 +201,26 @@ function MainGame({
   const [flipped, setFlipped] = useState(false);
   const [fightOpen, setFightOpen] = useState(false);
   const [beatSans, setBeatSans] = useState(false);
+
+  // The pond moves the camera on its own, so it leaves first person
+  useEffect(() => {
+    if (lakePhase !== "none") leaveFirstPerson();
+  }, [lakePhase, leaveFirstPerson]);
+
+  // First person carries on through a building. From the walk to the door until the character is
+  // back in the town, the mouse is freed for the building's pages and leaves the view alone, and
+  // the view follows the character through the door. Back outside it takes the mouse again, or a
+  // click on the town does where the browser wants one first.
+  const inBuilding = currentScene !== 0 || enteringScene !== null;
+  useEffect(() => {
+    if (!firstPerson) return;
+    gazeRef.current.paused = inBuilding;
+    if (inBuilding) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      return;
+    }
+    Promise.resolve(document.getElementById("gameCanvas").requestPointerLock()).catch(() => {});
+  }, [firstPerson, inBuilding]);
   // The town stops drawing while the fight fills the screen, so the two don't compete for frames
   const [fightCovers, setFightCovers] = useState(false);
   const { muted } = useAudio();
@@ -412,6 +499,9 @@ function MainGame({
           resetAngleRef={resetCameraAngleRef}
           lakeRef={lakeRef}
           emoteRef={emoteRef}
+          firstPerson={firstPerson}
+          characterRef={characterRef}
+          gazeRef={gazeRef}
         />
         <Lights />
         <Floor
@@ -422,6 +512,7 @@ function MainGame({
           setTargetPosition={setTargetPosition}
           cameraRef={cameraRef}
           lakeRef={lakeRef}
+          gazeRef={gazeRef}
         />
         <Island />
         <Buildings setLoading={setLoading} setProgress={setProgress} />
@@ -451,6 +542,7 @@ function MainGame({
           look={look}
           netStateRef={netStateRef}
           roomRef={roomRef}
+          gazeRef={gazeRef}
         />
         <PlayerShadow characterRef={characterRef} lakeRef={lakeRef} look={look} />
         <ChatBubble characterRef={characterRef} message={latestSaid(chatMessages, null)} />
@@ -506,8 +598,12 @@ function MainGame({
         />
       )}
       {showHud && currentScene === 0 && sitPhase === "none" && (
-        <EmoteButton onEmote={playEmote} />
+        <EmoteButton onEmote={playEmote} onWheel={onEmoteWheel} />
       )}
+      {showHud && currentScene === 0 && (
+        <ViewButton firstPerson={firstPerson} onToggle={toggleFirstPerson} />
+      )}
+      {firstPerson && !inBuilding && <FirstPersonHud />}
       {sitPhase === "seated" && <SitPrompt label="Stand up" onPress={standUp} />}
       <BenchGames
         games={games}

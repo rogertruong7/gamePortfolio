@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import ChromeFrame, { chromeButton } from "./ChromeFrame.jsx";
 import { topLeftSlot } from "./hudCorner.js";
@@ -20,8 +20,17 @@ const Button = styled.button`
   ${topLeftSlot(2, false)}
 `;
 
-const EmoteButton = ({ onEmote }) => {
+// onWheel hears whenever the wheel opens or closes, for freeing the mouse in first person
+const EmoteButton = ({ onEmote, onWheel }) => {
   const [open, setOpen] = useState(false);
+
+  // Not on the first render, when the wheel starts closed
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!open && !opened.current) return;
+    opened.current = true;
+    onWheel?.(open);
+  }, [open, onWheel]);
 
   useEffect(() => {
     const onKeyDown = (event) => {

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { turnTowardsAngle } from "./movement/angles.js";
+import { facingYaw, turnTowardsAngle } from "./movement/angles.js";
 import { bendCameraToReflection } from "./lake/lake";
 
 const CAMERA_OFFSET = new THREE.Vector3(140, 90, 140);
@@ -18,13 +18,27 @@ const IDLE_SWAY_SPEED = 0.22;
 const IDLE_RETURN_SECONDS = 4;
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// First person: the camera sits at the character's eyes, measured from the feet (the head bone is
+// about 9.6 up), and turns with the mouse while the pointer is locked to the game (MainGame.jsx).
+// The character is hidden meanwhile, so the view isn't from inside its head.
+const EYE_HEIGHT = 10;
+const LOOK_SPEED = 0.0012;
+const MAX_PITCH = 1.2;
+// How quickly the camera moves to the eyes and back out again
+const FIRST_PERSON_GLIDE = 0.25;
+
 const _rotationQuat = new THREE.Quaternion();
 const _euler = new THREE.Euler(0, 0, 0, "YXZ");
 const _cameraOffset = new THREE.Vector3();
 const _targetPos = new THREE.Vector3();
 const _lookAt = new THREE.Vector3();
+const _gaze = new THREE.Vector3();
 
-const MainCamera = React.forwardRef(({ playerPos, resetAngleRef, lakeRef, emoteRef }, ref) => {
+// firstPerson puts the camera at the character's eyes, except while the pond is moving the camera
+// itself. gazeRef is where that view looks (createGaze in movement/angles.js), shared with the
+// character so that it faces the same way.
+const MainCamera = React.forwardRef((props, ref) => {
+  const { playerPos, resetAngleRef, lakeRef, emoteRef, firstPerson, characterRef, gazeRef } = props;
   const [aspect, setAspect] = useState(window.innerWidth / window.innerHeight);
   const rotationRef = useRef(new THREE.Vector2(0, 0));
   const isDraggingRef = useRef(false);
@@ -61,6 +75,23 @@ const MainCamera = React.forwardRef(({ playerPos, resetAngleRef, lakeRef, emoteR
     };
 
     const onMouseMove = (event) => {
+      // Looking through the character's eyes, the mouse turns the view as it moves. It's how far
+      // it moved that counts, not where it is, as the pointer is usually locked in place.
+      if (gazeRef.current.on) {
+        const gaze = gazeRef.current;
+        // The mouse is picking from a menu (the emote wheel), so it leaves the view alone
+        if (gaze.paused) return;
+        // While sitting or walking through a door the character turns itself, and the view goes
+        // with it, so only looking up and down is left to the mouse
+        if (gaze.steering) gaze.yaw -= event.movementX * LOOK_SPEED;
+        gaze.pitch = THREE.MathUtils.clamp(
+          gaze.pitch - event.movementY * LOOK_SPEED,
+          -MAX_PITCH,
+          MAX_PITCH
+        );
+        return;
+      }
+
       const lake = lakeRef.current;
       // The picture is upside down, so the camera turns the other way to follow the mouse
       const direction = lake.flipped ? -1 : 1;
@@ -94,7 +125,7 @@ const MainCamera = React.forwardRef(({ playerPos, resetAngleRef, lakeRef, emoteR
       canvas.removeEventListener("mouseleave", onMouseLeave);
       canvas.removeEventListener("mousemove", onMouseMove);
     };
-  }, [lakeRef]);
+  }, [lakeRef, gazeRef]);
 
   useEffect(() => {
     // On the window, so the cursor counts when it's over the buttons too
@@ -117,7 +148,36 @@ const MainCamera = React.forwardRef(({ playerPos, resetAngleRef, lakeRef, emoteR
       state.seconds = 0;
       state.swayTime = 0;
       state.returned = 0;
+      // Looks out the way the character faces again
+      gazeRef.current.on = false;
     }
+
+    const lake = lakeRef.current;
+    const character = characterRef.current;
+    const gaze = gazeRef.current;
+    const lookingOut = firstPerson && character && lake.phase === "none" && !lake.flipped;
+    if (character) character.visible = !lookingOut;    if (lookingOut) {
+      // Starts out looking the way the character faces
+      if (!gaze.on) {
+        gaze.on = true;
+        gaze.yaw = facingYaw(character);
+        gaze.pitch = -0.08;
+      }
+      // The character faces where the view looks (Character.jsx), unless something else is
+      // turning it, when the view looks where it faces
+      if (!gaze.steering) gaze.yaw = facingYaw(character);
+      lastPlayerPos.current.copy(playerPos);
+      cursorMoved.current = false;
+
+      _targetPos.set(playerPos.x, playerPos.y + EYE_HEIGHT, playerPos.z);
+      camera.position.lerp(_targetPos, FIRST_PERSON_GLIDE);
+      const level = Math.cos(gaze.pitch);
+      _gaze.set(Math.sin(gaze.yaw) * level, Math.sin(gaze.pitch), Math.cos(gaze.yaw) * level);
+      _lookAt.copy(camera.position).add(_gaze);
+      camera.lookAt(_lookAt);
+      return;
+    }
+    gaze.on = false;
 
     // Where the camera is really looking, part way from where it was left to the swaying angle
     const blend = THREE.MathUtils.smoothstep(state.returned, 0, 1);
@@ -128,7 +188,6 @@ const MainCamera = React.forwardRef(({ playerPos, resetAngleRef, lakeRef, emoteR
     const playerMoved = lastPlayerPos.current.distanceToSquared(playerPos) > 0.0001;
     lastPlayerPos.current.copy(playerPos);
 
-    const lake = lakeRef.current;
     const active =
       playerMoved || isDraggingRef.current || cursorMoved.current || lake.reflection > 0;
     cursorMoved.current = false;

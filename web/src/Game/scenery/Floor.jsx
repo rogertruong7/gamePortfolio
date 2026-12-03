@@ -8,7 +8,8 @@ const Floor = React.forwardRef(({
   setDarkspotPos,
   setTargetPosition,
   cameraRef,
-  lakeRef
+  lakeRef,
+  gazeRef
 }, ref) => {
   const { scene } = useGLTF("/models/floor.glb");
   let mouseDownTime = 0; 
@@ -43,6 +44,8 @@ const Floor = React.forwardRef(({
 
   function onMouseClick(event) {
     if (lakeRef.current.phase !== "none") return;
+    // In first person the mouse turns the view, and walking is on the keys
+    if (gazeRef.current.on) return;
     if (ref.current && cameraRef.current) {
 
       setDarkspot(false);

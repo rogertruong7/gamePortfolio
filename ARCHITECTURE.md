@@ -160,6 +160,7 @@ Isometric-style perspective camera with:
 - Subtle drift when not dragging (very slow mouse-follow)
 - After 8 seconds with no input, it drifts back to the centred angle looking in from the front corner, then sways from side to side around that
 - Vertical rotation clamped to prevent flipping; minimum height of 10 units
+- First person: the "1st person" button above the wardrobe (`ViewButton.jsx`), or V, puts the camera at the character's eyes and hides the character. The mouse is pointer-locked to the canvas and turns the view; where the browser refuses the lock, the view still follows mouse movement. WASD walks and strafes relative to the view, and clicking the ground does nothing. The character faces wherever the view looks (`gazeRef`, `createGaze` in `movement/angles.js`), so others see it looking where you look, except while sitting, when the view follows the character instead. `FirstPersonHud.jsx` draws a centre dot and an "Esc to exit first person" note. B frees the mouse to pick from the emote wheel and takes it back after a pick. Esc or the pond leave first person. It carries on through a building: from the walk to the door until the character is back outside, the mouse is freed for the building's pages and the view follows the character through the door. The button is left off narrow screens.
 
 ### Floor Click Detection (`Floor.jsx`)
 

@@ -13,6 +13,7 @@ import { WALK_PLAYBACK, createWalkFeel, updateWalkFeel } from "../movement/walkF
 import { setDown, updateJump } from "../movement/jumping";
 import { readStore } from "../../Helpers/storage.js";
 import { useCharacterModel } from "../look/useCharacterModel.js";
+import { rotationForYaw } from "../movement/angles.js";
 
 const WALLS = [
   ...invisWalls.map((wall) => ({
@@ -59,6 +60,8 @@ const Character = React.forwardRef(
       look,
       netStateRef,
       roomRef,
+      // Where the first person view looks (createGaze in movement/angles.js)
+      gazeRef,
     },
     ref
   ) => {
@@ -231,8 +234,11 @@ const Character = React.forwardRef(
     function keyboardMovingSlide(finalDirection, delta) {
       if (!ref.current || finalDirection.lengthSq() === 0) return;
 
-      // This also normalizes finalDirection, so diagonals aren't any faster
-      updateRotation(finalDirection, delta);
+      // Looking through its eyes, the character faces where the view looks and steps sideways
+      // rather than turning. Otherwise it turns to the way it walks. Either way the direction is
+      // normalized, so diagonals aren't any faster.
+      if (gazeRef.current.on) finalDirection.normalize();
+      else updateRotation(finalDirection, delta);
       moveAndSlide(
         ref.current.position,
         finalDirection.x * delta * SPEED,
@@ -339,6 +345,14 @@ const Character = React.forwardRef(
       // Only a hop from the ground, never while sitting, in the pond or walking through a door
       const canJump = sit.phase === "none" && lake.phase === "none" && !doorWalk;
       updateJump(jump, ref.current, moveDelta, canJump);
+
+      // Looking through its eyes, the head faces where the view looks, except while sitting or
+      // walking through a door turns the character, when the view follows it instead
+      const gaze = gazeRef.current;
+      gaze.steering = sit.phase === "none" && !doorWalk;
+      if (gaze.on && gaze.steering && ref.current) {
+        ref.current.rotation.y = rotationForYaw(gaze.yaw);
+      }
 
       if (ref.current !== undefined) {
         setPlayerPos(ref.current.position);

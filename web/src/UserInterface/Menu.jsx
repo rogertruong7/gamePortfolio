@@ -124,14 +124,28 @@ const HamburgerMenuButton = styled.button`
   }
 `;
 
+// In the menu's pixel font a lowercase "cv" reads as "ov", so CV is in the Undertale font
+const Undertale = styled.span`
+  font-family: "Determination Mono", "Pixelify Sans", serif;
+`;
+
 const LINKS = [
   { label: "github", href: "https://github.com/rogertruong7", external: true },
   { label: "linkedin", href: "https://www.linkedin.com/in/roger-truong/", external: true },
-  { label: "download CV", href: RESUME_URL, download: RESUME_NAME },
+  {
+    label: "download CV",
+    text: (
+      <>
+        download <Undertale>CV</Undertale>
+      </>
+    ),
+    href: RESUME_URL,
+    download: RESUME_NAME,
+  },
 ];
 
 const Links = ({ onPick }) =>
-  LINKS.map(({ label, href, external, download }) => (
+  LINKS.map(({ label, text = label, href, external, download }) => (
     <a
       key={label}
       href={href}
@@ -141,7 +155,7 @@ const Links = ({ onPick }) =>
       onClick={onPick}
     >
       <DefaultButton tabIndex={-1}>
-        {label}
+        {text}
         <ChromeFrame spikes={false} />
       </DefaultButton>
     </a>
